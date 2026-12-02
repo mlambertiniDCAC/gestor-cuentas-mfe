@@ -14,7 +14,11 @@ import {
   iniciarAlta,
 } from "../store/altaActions";
 import { fetchSujetos } from "../store/onboardingActions";
-import { selectPasoActual } from "../store/altaSlice";
+import {
+  irAPaso,
+  selectPasoActual,
+  selectPasoAnterior,
+} from "../store/altaSlice";
 import { CONDICION_LEGAL, STEP, TITULO_PASO, pasosDe } from "../lib/flujos";
 import CamposDelPaso from "../components/CamposDelPaso";
 import DocumentosDelPaso from "../components/DocumentosDelPaso";
@@ -22,11 +26,15 @@ import { documentosDe, faltantes } from "../lib/documentos";
 import { Wrapper } from "../components/FormCard";
 import { esCuitValido, refExternaDeCuit } from "../lib/refExterna";
 
-const valoresIniciales = (campos) =>
+const valoresIniciales = (campos, guardados) =>
   Object.entries(campos).reduce((acc, [nombre, campo]) => {
     const booleano =
       campo.input_type === "toggle" || campo.input_type === "checkbox";
-    return { ...acc, [nombre]: booleano ? false : "" };
+    const guardado = guardados?.[nombre];
+    return {
+      ...acc,
+      [nombre]: guardado ?? (booleano ? false : ""),
+    };
   }, {});
 
 const AltaPage = ({ sujetoId }) => {
@@ -43,6 +51,7 @@ const AltaPage = ({ sujetoId }) => {
     camposStatus,
   } = useSelector((state) => state.alta);
   const paso = useSelector(selectPasoActual);
+  const pasoAnterior = useSelector(selectPasoAnterior);
   const [valores, setValores] = useState({});
   const [archivos, setArchivos] = useState({});
   const [faltaAlgo, setFaltaAlgo] = useState(false);
@@ -54,6 +63,10 @@ const AltaPage = ({ sujetoId }) => {
   }, [dispatch, draftStatus, sujetoId]);
 
   const camposDelPaso = paso ? campos[paso] : null;
+  const guardadosDelPaso = useMemo(
+    () => (paso ? formValues[paso] : null),
+    [formValues, paso]
+  );
 
   useEffect(() => {
     if ((draftStatus !== "succeeded" && sujetoId) || !paso || camposDelPaso)
@@ -76,10 +89,11 @@ const AltaPage = ({ sujetoId }) => {
   ]);
 
   useEffect(() => {
-    if (camposDelPaso) setValores(valoresIniciales(camposDelPaso));
+    if (camposDelPaso)
+      setValores(valoresIniciales(camposDelPaso, guardadosDelPaso));
     setArchivos({});
     setFaltaAlgo(false);
-  }, [camposDelPaso, paso]);
+  }, [camposDelPaso, guardadosDelPaso, paso]);
 
   const cargados = useMemo(
     () => Object.keys(formValues[STEP.DOS] ?? {}),
@@ -239,6 +253,10 @@ const AltaPage = ({ sujetoId }) => {
           )}
         </WizardStepCard.Body>
         <WizardStepCard.Footer
+          onPrevious={
+            pasoAnterior ? () => dispatch(irAPaso(pasoAnterior)) : undefined
+          }
+          previousLabel="Volver"
           nextLabel={paso === STEP.FINAL ? "Enviar mi alta" : "Continuar"}
           isNextLoading={guardadoStatus === "loading"}
           isNextDisabled={

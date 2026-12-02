@@ -410,3 +410,72 @@ describe("estado del alta", () => {
     expect(screen.queryByRole("button", { name: "Continuar" })).toBeNull();
   });
 });
+
+describe("volver atrás en el alta", () => {
+  it("desde el paso 1 se vuelve al paso 0 con lo elegido puesto", async () => {
+    responder({
+      "steps:alta_cvu_pf:0": CAMPOS_STEP_0,
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Ocupación");
+
+    fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+
+    expect(await screen.findByText("¿Quién es el titular?")).toBeTruthy();
+    expect(screen.getByText("Paso 1 de 3")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continuar" }).disabled).toBe(
+      false
+    );
+  });
+
+  it("el primer paso no ofrece volver", async () => {
+    responder({
+      "steps:alta_cvu:0": CAMPOS_STEP_0,
+      draft: draft([], {}),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("¿Quién es el titular?");
+    expect(screen.queryByRole("button", { name: "Volver" })).toBeNull();
+  });
+
+  it("volver al paso 0 y elegir la otra condición rehace el alta", async () => {
+    responder({
+      "steps:alta_cvu_pf:0": CAMPOS_STEP_0,
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      "steps:alta_cvu_pj:1": CAMPOS_STEP_1_PJ,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    const store = renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Ocupación");
+
+    fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+    await screen.findByText("¿Quién es el titular?");
+    fireEvent.click(screen.getByText("Persona Jurídica"));
+
+    post.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() =>
+      expect(store.getState().alta.condicionLegal).toBe("PJ")
+    );
+    expect(post.mock.calls[0][1]).toEqual({
+      tipo_flujo: "ALTA_CVU",
+      step: "step_0",
+      value: { condicion_legal: "PJ" },
+    });
+    expect(await screen.findByText("Tipo societario")).toBeTruthy();
+  });
+});

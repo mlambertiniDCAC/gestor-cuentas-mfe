@@ -63,6 +63,31 @@ por `sub` (`ms-compliance docs/compliance-draft-arquitectura.md` y
 `docs/identidad-usuario.md`). El `step_final` exige `step_2` **solo** si el flujo es jurídica
 (`alta-cvu-step-final.handler.ts:26`). El camino de persona física se cierra de punta a punta.
 
+## Volver a un paso
+
+El paso que se muestra es, por defecto, **el primero sin completar**. Con eso solo, quien
+elegía mal en el `step_0` quedaba trabado: el paso nunca se volvía a mostrar y no había forma
+de pasar de física a jurídica.
+
+`altaSlice` guarda un `pasoElegido` que pisa ese cálculo (`irAPaso`, `selectPasoActual`), y el
+pie de la card ofrece "Volver" al paso anterior del flujo —`WizardStepCard.Footer` ya traía el
+`onPrevious` de dcp, solo faltaba usarlo—. Guardar cualquier paso limpia el `pasoElegido`, así
+que el alta vuelve sola a donde iba.
+
+El back lo banca: reenviar un paso ya completo es idempotente. `AltaCvuPfStep1Handler` no
+duplica la entrada en `completed_steps` y pisa `form_values`; `AltaCvuStep0Handler`, si el
+`form_type` no cambia, solo hace `touch` del draft.
+
+**Cambiar de condición legal rehace el alta.** `AltaCvuStep0Handler` llama a
+`eliminarActivoPorFormType` con el flujo opuesto: el draft de física se borra y nace uno de
+jurídica con `completed_steps: ["step_0"]`. El MFE acompaña ese corte —al ver una condición
+distinta a la que tenía, tira `campos`, `formValues` y `tipoSocietario`—, porque el
+`step_1` de una física y el de una jurídica son formularios distintos con el mismo nombre de
+paso, y la caché de configuraciones está indexada por paso.
+
+Los campos vuelven cargados con lo que el draft ya tiene (`formValues[paso]`), así que volver
+no obliga a tipear de nuevo.
+
 ## Los campos los manda el back
 
 `GET /v1/onboarding/compliance/steps?flujo=&step=&tipo_societario=` devuelve
