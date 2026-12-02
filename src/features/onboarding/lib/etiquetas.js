@@ -1,4 +1,4 @@
-export const ETIQUETA_CAMPO = {
+const ETIQUETA_CAMPO = {
   condicion_legal: "¿Quién es el titular?",
   ocupacion: "Ocupación",
   sujeto_obligado: "Soy sujeto obligado ante la UIF",

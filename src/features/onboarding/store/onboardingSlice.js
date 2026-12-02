@@ -13,12 +13,7 @@ const initialState = {
 const onboardingSlice = createSlice({
   name: "onboarding",
   initialState,
-  reducers: {
-    limpiarErrorDeRegistro: (state) => {
-      state.registroStatus = "idle";
-      state.registroError = null;
-    },
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(registrar.pending, (state) => {
@@ -55,5 +50,4 @@ export const selectSujetoActivo = (state) =>
 export const selectPuedeOperar = (state) =>
   state.onboarding.sujetos.some(({ estado }) => puedeOperar(estado));
 
-export const { limpiarErrorDeRegistro } = onboardingSlice.actions;
 export default onboardingSlice.reducer;

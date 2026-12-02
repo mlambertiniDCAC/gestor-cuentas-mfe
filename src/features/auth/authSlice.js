@@ -47,10 +47,6 @@ const authSlice = createSlice({
     markOnboarding: (state) => {
       state.sesionEnOnboarding = true;
     },
-    clearNeedsOnboarding: (state) => {
-      state.needsOnboarding = false;
-      state.error = null;
-    },
   },
   extraReducers: (builder) => {
     builder
@@ -89,7 +85,7 @@ const authSlice = createSlice({
         state.status = "idle";
         state.error = null;
         state.needsOnboarding = false;
-        state.sesionEnOnboarding = true;
+        state.sesionEnOnboarding = false;
       })
       .addCase(fetchSujetos.fulfilled, (state, action) => {
         const sujetoId = pickSujetoActivo(action.payload)?.sujetoId ?? null;
@@ -104,5 +100,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { markOnboarding, clearNeedsOnboarding } = authSlice.actions;
+export const { markOnboarding } = authSlice.actions;
 export default authSlice.reducer;

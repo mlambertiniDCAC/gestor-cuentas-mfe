@@ -49,5 +49,7 @@ miembro de varios sujetos operables: hoy elige el primero y no lo nombra en pant
 
 `GET /v1/cuentas/me` puede responder `403 "la sesión todavía está en onboarding"` aunque el
 listado haya dicho `aceptado` (la promoción a `usuario` pasa solo en el login: una sesión vieja
-no se promueve con un `refresh`). Ese 403 marca `auth.sesionEnOnboarding`, que es el respaldo
-del listado, no su reemplazo.
+no se promueve con un `refresh`). Ese 403 marca `auth.sesionEnOnboarding`, y con el
+compliance ya `aceptado` el MFE muestra "Tu cuenta fue aprobada" con un botón que cierra la
+sesión y vuelve al login, que es lo único que promueve. Es el respaldo del listado, no su
+reemplazo.

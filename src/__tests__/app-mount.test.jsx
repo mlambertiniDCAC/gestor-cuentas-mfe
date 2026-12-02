@@ -63,6 +63,16 @@ describe("App mount", () => {
     expect(screen.getByRole("link", { name: "Pagos" })).toBeTruthy();
   });
 
+  it("pide volver a entrar cuando el alta fue aceptada y la sesión no se promovió", () => {
+    const estado = sesion([{ sujetoId: "1", estado: "aceptado" }]);
+    renderWith({
+      ...estado,
+      auth: { ...estado.auth, sesionEnOnboarding: true },
+    });
+    expect(screen.getByText("Tu cuenta fue aprobada")).toBeTruthy();
+    expect(screen.queryByRole("link", { name: "Pagos" })).toBeNull();
+  });
+
   it("no decide la pantalla con un scope que el gateway ya no manda", () => {
     renderWith({
       auth: {

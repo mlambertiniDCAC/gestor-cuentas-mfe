@@ -35,15 +35,7 @@ const leerDraft = (state, draft) => {
 const altaSlice = createSlice({
   name: "alta",
   initialState,
-  reducers: {
-    elegirCondicionLegal: (state, action) => {
-      state.condicionLegal = action.payload;
-    },
-    limpiarErrorDeGuardado: (state) => {
-      state.guardadoStatus = "idle";
-      state.guardadoError = null;
-    },
-  },
+  reducers: {},
   extraReducers: (builder) => {
     builder
       .addCase(fetchDraft.pending, (state) => {
@@ -112,9 +104,4 @@ const altaSlice = createSlice({
 export const selectPasoActual = (state) =>
   siguientePaso(state.alta.condicionLegal, state.alta.completados);
 
-export const selectCamposDelPaso = (state, step) =>
-  state.alta.campos[step] ?? null;
-
-export const { elegirCondicionLegal, limpiarErrorDeGuardado } =
-  altaSlice.actions;
 export default altaSlice.reducer;

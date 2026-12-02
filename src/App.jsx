@@ -11,6 +11,7 @@ import { Button } from "./components/Button";
 import LoginPage from "./features/auth/LoginPage";
 import RegistroPage from "./features/onboarding/pages/RegistroPage";
 import AltaContainer from "./features/onboarding/pages/AltaContainer";
+import SesionSinPromoverPage from "./features/onboarding/pages/SesionSinPromoverPage";
 import Home from "./features/account/pages/Home";
 import Payments from "./features/payments/pages/Payments";
 import { fetchSujetos } from "./features/onboarding/store/onboardingActions";
@@ -51,6 +52,9 @@ const SesionContent = () => {
   const dispatch = useDispatch();
   const { status, error } = useSelector((state) => state.onboarding);
   const puedeOperar = useSelector(selectPuedeOperar);
+  const sesionEnOnboarding = useSelector(
+    (state) => state.auth.sesionEnOnboarding
+  );
 
   useEffect(() => {
     if (status === "idle") dispatch(fetchSujetos());
@@ -80,7 +84,9 @@ const SesionContent = () => {
     );
   }
 
-  return puedeOperar ? <AuthenticatedApp /> : <AltaContainer />;
+  if (!puedeOperar) return <AltaContainer />;
+  if (sesionEnOnboarding) return <SesionSinPromoverPage />;
+  return <AuthenticatedApp />;
 };
 
 const App = () => {

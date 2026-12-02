@@ -1,7 +1,5 @@
 const GRUPOS_CONDICIONALES = ["condicional_apoderado", "condicional_pep"];
 
-export const esCondicional = (grupo) => GRUPOS_CONDICIONALES.includes(grupo);
-
 export const documentosDe = (campos, tipoSocietario) => ({
   obligatorios: campos[tipoSocietario]?.options ?? [],
   condicionales: GRUPOS_CONDICIONALES.flatMap(
