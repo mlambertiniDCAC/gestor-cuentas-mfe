@@ -1,7 +1,7 @@
 # Lo que el MFE necesita del back y todavía no está
 
-Dos cosas, las dos chicas, ninguna bloquea el alta. Relevadas el 2026-12-02 contra
-`apigateway-psp` y `ms-compliance` en `main`.
+Tres cosas. Las dos primeras son chicas y no bloquean el alta; la tercera es de diseño y la
+decide el back. Relevadas el 2026-12-02 contra `apigateway-psp` y `ms-compliance` en `main`.
 
 ## 1 · El CUIT que 4i ya conoce no se lo puede pedir la persona
 
@@ -50,6 +50,42 @@ persona física, así que el retorno cae en medio del alta y no después.
 
 Es una sola URL para todo el perímetro (`identidad.config.ts`), no una por front: apuntarla al
 MFE se la saca a dcp-frontend. Es una decisión de infra, no del MFE.
+
+## 3 · El `sujetoId` de alguien que se registra solo es su CUIT, y lo tipea él
+
+**Qué falta:** que el back genere la identidad del sujeto en vez de recibirla del front.
+
+`POST /v1/auth/onboarding` **exige** `sujetoId` (`auth.controller.ts:61`) y lo usa como
+`ref_externa` del sujeto verificado (`EnrollmentService.escribirLegajo` →
+`resolverOCrearSujeto(origen, sujetoId)`). Como una persona que se registra sola no viene de
+ningún sistema externo, el MFE le pide el CUIT y lo manda ahí
+(`src/features/onboarding/lib/refExterna.js`). Desde ese momento el `sujetoId` de la sesión
+**es el CUIT** (`opaque-token.guard.ts:42`), y con él se arman todas las rutas del alta.
+
+Tres consecuencias, de peor a menor:
+
+1. **El CUIT viaja en el path de cada request y queda en los access logs.** El serializer de
+   pino loguea `url` entera (`logger.config.ts:serializeRequest`) en `info`, y las únicas
+   rutas exentas son `/status` y `/docs`. O sea que
+   `GET /v1/onboarding/compliance/20445609103/drafts` deja el CUIT en SigNoz en cada llamada.
+   Las reglas de logueo de los dos repos dicen "nunca datos personales (CUIT, CVU, CBU, mail,
+   DNI, nombre); solo ids, refs y estados" — y acá la ref *es* el dato personal.
+2. **Convive con las refs de dcac en el mismo namespace.** La clave única es
+   `(origen, ref_externa)` y `origen` sale de una sola variable para todo el gateway
+   (`PSP_ORIGEN`, default `dcac`), la misma con la que entran las sociedades del marketplace,
+   cuya ref es el id de la sociedad. Dos tipos de clave distintos en el mismo espacio.
+3. **Lo tipea la persona y no se puede corregir.** Nadie valida que ese CUIT sea suyo: lo
+   toma el primero que lo escriba (`exigirPertenencia` solo rechaza si el sujeto ya existe), y
+   si se equivoca queda pegado al alta.
+
+**El cambio a pedir:** que el gateway cree el sujeto con una ref propia — generada por él,
+opaca — y resuelva la pertenencia por `sub`/mail, que ya tiene de la sesión. El front no
+necesita que la respuesta del onboarding se la devuelva: el `sujetoId` ya lo descubre por
+`GET /v1/onboarding/compliance`, que lista los sujetos donde la persona es miembro.
+
+Va de la mano del pendiente 1: con el `cuil` en `GET /v1/identidad/me`, el CUIT sale de 4i
+validado en vez de tipeado, y el campo del registro se cae. Mientras eso no exista, el MFE
+sigue mandando el CUIT porque la ruta lo exige.
 
 ## Lo que no es un pendiente, aunque se haya dicho que sí
 
