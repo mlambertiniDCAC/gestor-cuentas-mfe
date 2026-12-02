@@ -35,7 +35,7 @@ const Main = styled.main`
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 960px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 24px;
 

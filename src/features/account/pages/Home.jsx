@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import styled from "styled-components";
+import { hasta } from "src/assets/breakpoints";
 import { useDispatch, useSelector } from "react-redux";
 import { useNavigate } from "react-router-dom";
 import Skeleton from "src/components/common/Skeleton";
@@ -20,6 +21,30 @@ const Column = styled.div`
   display: flex;
   flex-direction: column;
   gap: 16px;
+`;
+
+/**
+ * Dos columnas como la Home de dcp-frontend: el saldo a la izquierda con el
+ * doble de ancho y la actividad a la derecha. Abajo del corte se apilan, que
+ * es donde esta app se separa de ellos: allá el contenido tiene ancho mínimo
+ * y scrollea en horizontal.
+ */
+const Grilla = styled.div`
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  align-items: start;
+  gap: 20px;
+
+  ${hasta("desktop")} {
+    grid-template-columns: 1fr;
+  }
+`;
+
+const Columna = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-width: 0;
 `;
 
 const Home = () => {
@@ -71,27 +96,33 @@ const Home = () => {
   }
 
   return (
-    <Column>
-      {items.length > 1 && (
-        <AccountSelector
-          accounts={items}
-          selectedId={selectedId}
-          onChange={(id) => dispatch(selectAccount(id))}
-        />
-      )}
-      <WalletCard
-        account={account}
-        onShowDetails={() => setDetailsOpen(true)}
-        onPay={() => setPayOpen(true)}
-        onGoToPayments={() => navigate("/pagos")}
-      />
-      <MiActividad
-        movimientos={history}
-        cargando={
-          movimientosStatus === "idle" || movimientosStatus === "loading"
-        }
-        onVerTodo={() => navigate("/pagos")}
-      />
+    <>
+      <Grilla>
+        <Columna>
+          {items.length > 1 && (
+            <AccountSelector
+              accounts={items}
+              selectedId={selectedId}
+              onChange={(id) => dispatch(selectAccount(id))}
+            />
+          )}
+          <WalletCard
+            account={account}
+            onShowDetails={() => setDetailsOpen(true)}
+            onPay={() => setPayOpen(true)}
+            onGoToPayments={() => navigate("/pagos")}
+          />
+        </Columna>
+        <Columna>
+          <MiActividad
+            movimientos={history}
+            cargando={
+              movimientosStatus === "idle" || movimientosStatus === "loading"
+            }
+            onVerTodo={() => navigate("/pagos")}
+          />
+        </Columna>
+      </Grilla>
       <AccountDetailsFlow
         open={detailsOpen}
         onClose={() => setDetailsOpen(false)}
@@ -102,7 +133,7 @@ const Home = () => {
         onClose={() => setPayOpen(false)}
         account={account}
       />
-    </Column>
+    </>
   );
 };
 
