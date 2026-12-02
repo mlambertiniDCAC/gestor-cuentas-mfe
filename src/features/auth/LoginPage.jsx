@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import styled from "styled-components";
+import { hasta } from "src/assets/breakpoints";
 import { useDispatch, useSelector } from "react-redux";
 import { Formik } from "formik";
 import * as Yup from "yup";
@@ -14,15 +15,25 @@ const Wrapper = styled.div`
   min-height: 80vh;
   align-items: center;
   justify-content: center;
+  padding: 24px;
+
+  ${hasta("mobile")} {
+    align-items: flex-start;
+    padding: 16px;
+  }
 `;
 
 const Card = styled.form`
-  color-scheme: light;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  width: 360px;
+  width: 100%;
+  max-width: 360px;
   padding: 32px;
+
+  ${hasta("mobile")} {
+    padding: 24px 20px;
+  }
   border-radius: 12px;
   background: ${({ theme }) => theme.colors.neutral[0]};
   border: 1px solid ${({ theme }) => theme.colors.neutral[200]};

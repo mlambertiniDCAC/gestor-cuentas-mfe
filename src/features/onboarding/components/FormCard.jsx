@@ -1,4 +1,5 @@
 import styled from "styled-components";
+import { hasta } from "src/assets/breakpoints";
 
 export const Wrapper = styled.div`
   display: flex;
@@ -6,16 +7,24 @@ export const Wrapper = styled.div`
   align-items: center;
   justify-content: center;
   padding: 24px;
+
+  ${hasta("mobile")} {
+    align-items: flex-start;
+    padding: 16px;
+  }
 `;
 
 export const Card = styled.form`
-  color-scheme: light;
   display: flex;
   flex-direction: column;
   gap: 16px;
   width: 100%;
   max-width: 420px;
   padding: 32px;
+
+  ${hasta("mobile")} {
+    padding: 24px 20px;
+  }
   border-radius: 12px;
   background: ${({ theme }) => theme.colors.neutral[0]};
   border: 1px solid ${({ theme }) => theme.colors.neutral[200]};
@@ -52,7 +61,13 @@ export const CheckField = styled.label`
 
 export const Actions = styled.div`
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
+
+  ${hasta("mobile")} {
+    flex-direction: column;
+    align-items: stretch;
+  }
 `;
 
 export const ERROR_COLOR = "#c0392b";

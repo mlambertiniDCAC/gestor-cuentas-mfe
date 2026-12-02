@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import styled from "styled-components";
+import { hasta } from "src/assets/breakpoints";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import Marca from "src/components/Marca";
@@ -20,20 +21,33 @@ const Ancho = styled.div`
   max-width: 1040px;
   margin: 0 auto;
   padding: 0 24px;
+
+  ${hasta("mobile")} {
+    padding: 0 16px;
+  }
 `;
 
 const Barra = styled.header`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px 16px;
   padding: 20px 0;
 `;
 
 const Acciones = styled.div`
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
+  justify-content: center;
   gap: 12px;
+
+  ${hasta("mobile")} {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
 `;
 
 const Hero = styled.section`
@@ -43,6 +57,10 @@ const Hero = styled.section`
   gap: 20px;
   padding: 56px 0 64px;
   text-align: center;
+
+  ${hasta("tablet")} {
+    padding: 40px 0 48px;
+  }
   border-radius: ${({ theme }) => theme.radii.card};
   background: linear-gradient(
     160deg,
@@ -57,6 +75,24 @@ const HeroTexto = styled.div`
   gap: 16px;
   max-width: 660px;
   padding: 0 24px;
+
+  ${hasta("tablet")} {
+    .h3 {
+      font-size: 2rem;
+    }
+  }
+
+  ${hasta("mobile")} {
+    padding: 0 4px;
+
+    .h3 {
+      font-size: 1.75rem;
+    }
+
+    .large {
+      font-size: 1.0625rem;
+    }
+  }
 `;
 
 const Etiqueta = styled.span`
@@ -74,6 +110,10 @@ const Seccion = styled.section`
   flex-direction: column;
   gap: 20px;
   padding: 56px 0;
+
+  ${hasta("tablet")} {
+    padding: 40px 0;
+  }
 `;
 
 const Encabezado = styled.div`
@@ -117,6 +157,10 @@ const Cierre = styled.section`
   gap: 20px;
   margin-bottom: 56px;
   padding: 32px;
+
+  ${hasta("mobile")} {
+    padding: 24px 20px;
+  }
   border-radius: ${({ theme }) => theme.radii.card};
   background: ${({ theme }) => theme.colors.blue[500]};
 `;
