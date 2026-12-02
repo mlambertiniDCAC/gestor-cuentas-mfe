@@ -24,6 +24,14 @@ vi.mock("../../../lib/axiosInstance", () => ({
   },
 }));
 
+const irA = vi.fn();
+const queryActual = vi.fn(() => "");
+vi.mock("src/lib/navegar", () => ({
+  irA: (...a) => irA(...a),
+  queryActual: (...a) => queryActual(...a),
+  limpiarDeLaQuery: () => {},
+}));
+
 const { rootReducer } = await import("../../../store/store");
 const { default: RegistroPage } = await import("../pages/RegistroPage");
 const { default: AltaContainer } = await import("../pages/AltaContainer");
@@ -137,6 +145,7 @@ const responder = (mapa) => {
           validada: false,
           validada_en: null,
           validacion_en_curso: false,
+          ...(mapa.identidad ?? {}),
         },
       });
     }
@@ -144,10 +153,15 @@ const responder = (mapa) => {
   });
 };
 
+const URL_DE_4I = "https://onboarding.4i4id.com/transaction/01J";
+
 beforeEach(() => {
   get.mockReset();
   post.mockReset();
   put.mockReset();
+  irA.mockReset();
+  queryActual.mockReset();
+  queryActual.mockReturnValue("");
 });
 
 describe("registro dentro del MFE", () => {
@@ -263,6 +277,7 @@ describe("alta de persona física", () => {
   it("el último paso pide los términos y ofrece enviar el alta", async () => {
     responder({
       "steps:alta_cvu_pf:3": CAMPOS_STEP_FINAL,
+      identidad: { validada: true },
       draft: draft(["step_0", "step_1"], {
         step_0: { condicion_legal: "PF" },
       }),
@@ -601,5 +616,88 @@ describe("omitir un documento de la sociedad", () => {
     });
     expect(cuerpo.get("dni_socios")).toBeNull();
     expect(cuerpo.get("contrato_social_privado")).toBeTruthy();
+  });
+});
+
+describe("la validación de identidad de una física", () => {
+  const draftConInfoPersonal = (extra = {}) => ({
+    "steps:alta_cvu_pf:2": {},
+    "steps:alta_cvu_pf:3": CAMPOS_STEP_FINAL,
+    draft: draft(["step_0", "step_1"], { step_0: { condicion_legal: "PF" } }),
+    ...extra,
+  });
+
+  const abrirAlta = () =>
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+
+  it("después de la información personal pide validar la identidad", async () => {
+    responder(draftConInfoPersonal());
+    abrirAlta();
+    expect(
+      await screen.findByRole("button", { name: "Validar identidad" })
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText("Validación de identidad").length
+    ).toBeGreaterThan(0);
+  });
+
+  it("arranca la validación en 4i solo cuando la persona la pide", async () => {
+    responder(draftConInfoPersonal());
+    post.mockResolvedValueOnce({
+      data: { validacion_id: 7, url_4i: URL_DE_4I },
+    });
+    abrirAlta();
+    const boton = await screen.findByRole("button", {
+      name: "Validar identidad",
+    });
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(boton);
+    await waitFor(() => expect(irA).toHaveBeenCalledWith(URL_DE_4I));
+    expect(post).toHaveBeenCalledWith("/v1/identidad/validar", {});
+  });
+
+  it("con la identidad ya validada el alta sigue en los términos", async () => {
+    responder(draftConInfoPersonal({ identidad: { validada: true } }));
+    abrirAlta();
+    expect(
+      await screen.findByText(
+        "Acepto los términos y condiciones de deCampoCréditos"
+      )
+    ).toBeTruthy();
+  });
+
+  it("al volver de 4i con un error lo cuenta y deja reintentar", async () => {
+    queryActual.mockReturnValue("?resultado=error&grupo=PERMISO_CAMARA");
+    responder(draftConInfoPersonal());
+    abrirAlta();
+    expect(await screen.findByText("Permisos de cámara")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Validar identidad" })
+    ).toBeTruthy();
+  });
+
+  it("una validación que quedó en revisión no encierra a la persona", async () => {
+    queryActual.mockReturnValue("?resultado=review_needed");
+    responder(draftConInfoPersonal());
+    abrirAlta();
+    expect(await screen.findByText("Validación en revisión")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(
+      await screen.findByText(
+        "Acepto los términos y condiciones de deCampoCréditos"
+      )
+    ).toBeTruthy();
+  });
+
+  it("el paso de identidad no manda nada al draft", async () => {
+    responder(draftConInfoPersonal({ identidad: { validada: true } }));
+    abrirAlta();
+    await screen.findByText(
+      "Acepto los términos y condiciones de deCampoCréditos"
+    );
+    expect(put).not.toHaveBeenCalled();
   });
 });

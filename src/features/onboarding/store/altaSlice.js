@@ -6,7 +6,7 @@ import {
   guardarPaso,
   iniciarAlta,
 } from "./altaActions";
-import { pasosDe, siguientePaso, STEP } from "../lib/flujos";
+import { CONDICION_LEGAL, pasosDe, siguientePaso, STEP } from "../lib/flujos";
 
 const initialState = {
   draftStatus: "idle",
@@ -116,11 +116,18 @@ const altaSlice = createSlice({
 
 export const { irAPaso } = altaSlice.actions;
 
+const completadosDe = (state) => {
+  const { condicionLegal, completados } = state.alta;
+  const identidadAlDia =
+    condicionLegal === CONDICION_LEGAL.PF && state.identidad?.validada;
+  return identidadAlDia ? [...completados, STEP.DOS] : completados;
+};
+
 export const selectPasoActual = (state) => {
-  const { condicionLegal, completados, pasoElegido } = state.alta;
+  const { condicionLegal, pasoElegido } = state.alta;
   if (pasoElegido && pasosDe(condicionLegal).includes(pasoElegido))
     return pasoElegido;
-  return siguientePaso(condicionLegal, completados);
+  return siguientePaso(condicionLegal, completadosDe(state));
 };
 
 export const selectPasoAnterior = (state) => {

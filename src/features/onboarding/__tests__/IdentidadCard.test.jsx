@@ -28,6 +28,8 @@ const renderCard = () => {
   return store;
 };
 
+const URL_DE_4I = "https://onboarding.4i4id.com/transaction/01J";
+
 const estado = (validada, enCurso = false) => ({
   data: {
     validada,
@@ -53,16 +55,29 @@ describe("IdentidadCard", () => {
   it("arranca la validación y navega de verdad a la url de 4i", async () => {
     get.mockResolvedValueOnce(estado(false));
     post.mockResolvedValueOnce({
-      data: { validacion_id: 7, url_4i: "https://4i.example/transaction/01J" },
+      data: { validacion_id: 7, url_4i: URL_DE_4I },
+    });
+    renderCard();
+    fireEvent.click(
+      await screen.findByRole("button", { name: "Validar mi identidad" })
+    );
+    await waitFor(() => expect(irA).toHaveBeenCalledWith(URL_DE_4I));
+    expect(post).toHaveBeenCalledWith("/v1/identidad/validar", {});
+  });
+
+  it("una url que no es de 4i no se sigue", async () => {
+    get.mockResolvedValueOnce(estado(false));
+    post.mockResolvedValueOnce({
+      data: { validacion_id: 7, url_4i: "https://4i4id.com.evil.test/x" },
     });
     renderCard();
     fireEvent.click(
       await screen.findByRole("button", { name: "Validar mi identidad" })
     );
     await waitFor(() =>
-      expect(irA).toHaveBeenCalledWith("https://4i.example/transaction/01J")
+      expect(post).toHaveBeenCalledWith("/v1/identidad/validar", {})
     );
-    expect(post).toHaveBeenCalledWith("/v1/identidad/validar", {});
+    expect(irA).not.toHaveBeenCalled();
   });
 
   it("avisa cuando hay una validación empezada y deja reintentarla", async () => {

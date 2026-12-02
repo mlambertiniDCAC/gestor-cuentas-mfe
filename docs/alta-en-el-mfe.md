@@ -54,14 +54,21 @@ campo de más es 400.
 |---|---|---|
 | `step_0` | `condicion_legal` | `condicion_legal` |
 | `step_1` | `ocupacion`, `sujeto_obligado`, `persona_expuesta_politicamente` | `tipo_societario` |
-| `step_2` | **no existe** | documentación, un campo por código |
+| `step_2` | **no existe en el draft** (el front pone ahí la validación de identidad) | documentación, un campo por código |
 | `step_final` | `terminos_condiciones_aceptado` | `terminos_condiciones_aceptado` |
 
-**El `step_2` de persona física no es un hueco: no existe a propósito.** La validación de
-identidad que ocupaba ese paso salió de `ms-compliance` y la resuelve el módulo `identidad`
-por `sub` (`ms-compliance docs/compliance-draft-arquitectura.md` y
-`docs/identidad-usuario.md`). El `step_final` exige `step_2` **solo** si el flujo es jurídica
-(`alta-cvu-step-final.handler.ts:26`). El camino de persona física se cierra de punta a punta.
+**El `step_2` de persona física no existe como paso del draft, y eso es a propósito.** La
+validación de identidad que ocupaba ese paso salió de `ms-compliance` y la resuelve el módulo
+`identidad` por `sub` (`ms-compliance docs/compliance-draft-arquitectura.md` y
+`docs/identidad-usuario.md`): `compliance-draft.module.ts` registra, para `ALTA_CVU_PF`, solo
+`step_1` y `step_final`, así que un `PUT` con `step: "step_2"` y flujo de física es 400. El
+`step_final` exige `step_2` **solo** si el flujo es jurídica
+(`alta-cvu-step-final.handler.ts:26`), de modo que el draft de una física se cierra sin él.
+
+**Pero sí es un paso del alta para la persona**, y ahí va la validación de identidad: ver
+"El paso de identidad de una persona física". Es el mismo lugar que le da dcp-frontend
+(`features/activateAccountCvu/components/steps/step2/PF`). El `step-config` acompaña: el paso
+2 de `alta_cvu_pf` responde `{ campos: {} }`, o sea "este paso existe y no tiene campos".
 
 ## Volver a un paso
 
@@ -168,18 +175,73 @@ cargado" en los que el draft ya tiene.
 
 ## La identidad de 4i
 
-`IdentidadCard` lee `GET /v1/identidad/me` (`validada`, `validada_en`,
-`validacion_en_curso`) y arranca con `POST /v1/identidad/validar`, que devuelve `url_4i`.
-**Hay que navegar de verdad a esa URL: 4i no funciona dentro de un iframe**, así que la carga
-va por `lib/navegar.js` y no por el router.
+`GET /v1/identidad/me` da el estado propio (`validada`, `validada_en`,
+`validacion_en_curso`) y `POST /v1/identidad/validar` arranca una validación y devuelve
+`url_4i`. **Hay que navegar de verdad a esa URL: 4i no funciona dentro de un iframe**, así que
+la salida va por `lib/navegar.js` y no por el router.
 
 Un 409 de `/validar` no es un error: significa que la identidad ya estaba validada.
 
-La identidad **no es parte del alta**: es una propiedad del `sub` y la exige
+**A `url_4i` se navega solo si es de 4i.** La URL la elige el proveedor —`ms-compliance` la
+guarda tal como viene en `urlNavegacion` y no valida el host—, así que la allowlist
+`(^|\.)4i4id\.com$` de `lib/identidad.js` es lo único que impide que una respuesta torcida del
+proveedor mande a la persona a cualquier parte. El dominio sale de dcp-frontend
+(`features/biometricValidation/lib/constants.js`), con el punto anclado: el de ellos acepta
+`mi4i4id.com`. Si 4i algún día sirve desde otro dominio, el paso dice "No pudimos abrir la
+validación de identidad" en vez de salir a ciegas.
+
+Cada arranque se le factura a la empresa: **nunca se dispara solo**, siempre a pedido de la
+persona.
+
+La identidad **no es un paso del draft**: es una propiedad del `sub` y la exige
 `IdentidadValidadaGuard` del gateway cuando la persona va a operar, con
-`403 { motivo: "KYC_PENDIENTE" }` (`apigateway-psp docs/identidad-gate.md`). Por eso la tarjeta
-vive en la pantalla de estado —mientras espera la revisión puede ir resolviéndola— y no corta
-el envío del alta.
+`403 { motivo: "KYC_PENDIENTE" }` (`apigateway-psp docs/identidad-gate.md`). Vale para las dos
+condiciones legales: quien representa a una jurídica también necesita validarse para transferir.
+Por eso `IdentidadCard` sigue viviendo en la pantalla de estado —la única vía para una
+jurídica, y para una física que quedó en revisión—, y no corta el envío del alta.
+
+## El paso de identidad de una persona física
+
+El alta de una física tiene cuatro pasos, igual que la de una jurídica: condición legal,
+información personal, **validación de identidad** y términos. Es el orden de dcp-frontend, y
+atiende algo concreto: sin validarse no se puede transferir ni autorizar pagos, así que
+enterarse recién después de mandar el alta es tarde.
+
+Como el back no guarda ese paso, el front no lo deriva del draft sino del estado de la
+identidad:
+
+- `selectPasoActual` da el `step_2` por completado cuando la condición legal es física y
+  `identidad.validada` es `true`. Sin eso el alta se quedaría trabada en ese paso para siempre,
+  porque `completed_steps` nunca lo va a incluir.
+- Nada se manda al draft desde ese paso: no hay `PUT`. Un refresh vuelve a mostrarlo, y si la
+  identidad ya está validada, pasa de largo a los términos.
+- El botón dice "Validar identidad" y sale a 4i; con la identidad ya validada dice "Continuar"
+  y solo avanza el paso.
+
+dcp-frontend tiene un TODO para además guardar el `validacion_id` en el `step_2` cuando el
+gateway registre el handler de `ALTA_CVU_PF`. **Acá no hace falta**: `GET /v1/identidad/me`
+responde lo mismo sin pedirle nada al back.
+
+### El retorno de 4i se lee de la URL del navegador, no del router
+
+Cuando 4i cierra, el gateway redirige a `{IDENTIDAD_FRONT_RETORNO_URL}` con `resultado`,
+`grupo` e `identidad_step` en la query. El MFE **no** puede leerlos con `useSearchParams`: como
+microfrontend corre bajo el router del shell, y standalone bajo un `MemoryRouter`
+(`AppWrapper.jsx`), que no mira la barra de direcciones. Van por `queryActual()` de
+`lib/navegar.js`, que lee `window.location.search`, y se limpian con `history.replaceState`
+para que un refresh no vuelva a mostrar el resultado viejo.
+
+`retornoDe()` traduce cada `grupo` de 4i a un mensaje —cámara sin permiso, dispositivo
+bloqueado, sesión vencida, documento no válido— con la misma copy de dcp.
+
+**Una diferencia con dcp a propósito:** con `resultado=review_needed` dcp deshabilita el botón,
+y la persona queda sin forma de terminar el alta. Acá ese caso deja "Continuar": la revisión no
+depende de ella, el back acepta el `step_final` sin la identidad validada, y la pantalla de
+estado la espera con la tarjeta.
+
+Mientras `IDENTIDAD_FRONT_RETORNO_URL` apunte a otra app (ver
+`docs/pendientes-del-back.md`), nada de esto se rompe: la persona vuelve a entrar al MFE y el
+paso la encuentra ya validada por `GET /v1/identidad/me`.
 
 ## Qué habilita operar
 

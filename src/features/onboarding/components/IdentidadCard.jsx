@@ -4,11 +4,11 @@ import { useDispatch, useSelector } from "react-redux";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import { InfoMessage } from "src/components/common/InfoMessage";
-import { irA } from "src/lib/navegar";
 import {
   fetchEstadoIdentidad,
   validarIdentidad,
 } from "../store/identidadActions";
+import { irAValidacion } from "../lib/identidad";
 
 const Card = styled.div`
   display: flex;
@@ -35,8 +35,7 @@ const IdentidadCard = () => {
 
   const arrancar = async () => {
     const accion = await dispatch(validarIdentidad());
-    const url = accion.payload?.url_4i;
-    if (url) irA(url);
+    irAValidacion(accion.payload?.url_4i);
   };
 
   if (validada) {

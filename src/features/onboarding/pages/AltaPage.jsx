@@ -17,6 +17,10 @@ import {
 } from "../store/altaActions";
 import { fetchSujetos } from "../store/onboardingActions";
 import {
+  fetchEstadoIdentidad,
+  validarIdentidad,
+} from "../store/identidadActions";
+import {
   irAPaso,
   selectPasoActual,
   selectPasoAnterior,
@@ -30,6 +34,7 @@ import {
 } from "../lib/flujos";
 import CamposDelPaso from "../components/CamposDelPaso";
 import DocumentosDelPaso from "../components/DocumentosDelPaso";
+import ValidacionIdentidad from "../components/ValidacionIdentidad";
 import { documentosDe, faltantes } from "../lib/documentos";
 import {
   CAMPOS_DE_REGULACION,
@@ -37,6 +42,8 @@ import {
 } from "../lib/presentacion";
 import { Columna, Wrapper } from "../components/FormCard";
 import { esCuitValido, refExternaDeCuit } from "../lib/refExterna";
+import { PARAM_RETORNO, irAValidacion, retornoDe } from "../lib/identidad";
+import { limpiarDeLaQuery, queryActual } from "src/lib/navegar";
 
 /** El aviso al pie del cuerpo, cuando el paso tiene algo que avisar. */
 const AVISO_DEL_PASO = {
@@ -49,6 +56,14 @@ const AVISO_DEL_PASO = {
     title: "Guardamos lo que cargaste.",
     description: "Podés volver a un paso anterior y seguir después.",
   },
+};
+
+const NO_PUDIMOS_SALIR =
+  "No pudimos abrir la validación de identidad. Probá de nuevo.";
+
+const etiquetaDeIdentidad = (puedeSeguir, chequeoFallado) => {
+  if (puedeSeguir) return "Continuar";
+  return chequeoFallado ? "Reintentar" : "Validar identidad";
 };
 
 /**
@@ -80,6 +95,7 @@ const AltaPage = ({ sujetoId }) => {
     guardadoError,
     camposStatus,
   } = useSelector((state) => state.alta);
+  const identidad = useSelector((state) => state.identidad);
   const paso = useSelector(selectPasoActual);
   const pasoAnterior = useSelector(selectPasoAnterior);
   const [valores, setValores] = useState({});
@@ -87,7 +103,20 @@ const AltaPage = ({ sujetoId }) => {
   const [omitidos, setOmitidos] = useState({});
   const [faltaAlgo, setFaltaAlgo] = useState(false);
   const [cuit, setCuit] = useState("");
+  const [errorDeSalida, setErrorDeSalida] = useState(null);
+  const [retorno] = useState(() => retornoDe(queryActual()));
   const pideCuit = !sujetoId && paso === STEP.CERO;
+  const esPasoDeIdentidad =
+    paso === STEP.DOS && condicionLegal === CONDICION_LEGAL.PF;
+
+  useEffect(() => {
+    limpiarDeLaQuery(Object.values(PARAM_RETORNO));
+  }, []);
+
+  useEffect(() => {
+    if (condicionLegal === CONDICION_LEGAL.PF && identidad.status === "idle")
+      dispatch(fetchEstadoIdentidad());
+  }, [dispatch, condicionLegal, identidad.status]);
 
   useEffect(() => {
     if (draftStatus === "idle" && sujetoId) dispatch(fetchDraft({ sujetoId }));
@@ -181,8 +210,29 @@ const AltaPage = ({ sujetoId }) => {
     );
   }
 
+  const verificandoIdentidad =
+    identidad.status === "idle" || identidad.status === "loading";
+  const chequeoFallado = identidad.status === "failed";
+  const enRevision = Boolean(retorno && !retorno.reintentable);
+  const puedeSeguirDeIdentidad = identidad.validada || enRevision;
+
+  const arrancarValidacion = () => {
+    setErrorDeSalida(null);
+    dispatch(validarIdentidad()).then((accion) => {
+      if (accion.meta.requestStatus !== "fulfilled") return;
+      if (!irAValidacion(accion.payload?.url_4i))
+        setErrorDeSalida(NO_PUDIMOS_SALIR);
+    });
+  };
+
   const enviar = (event) => {
     event.preventDefault();
+    if (esPasoDeIdentidad) {
+      if (puedeSeguirDeIdentidad) dispatch(irAPaso(STEP.FINAL));
+      else if (chequeoFallado) dispatch(fetchEstadoIdentidad());
+      else arrancarValidacion();
+      return;
+    }
     if (paso === STEP.CERO) {
       dispatch(
         iniciarAlta({
@@ -233,6 +283,12 @@ const AltaPage = ({ sujetoId }) => {
     CAMPOS_DE_REGULACION.some((campo) => camposDelPaso[campo]) &&
     valoresARegulaciones(valores).length === 0;
 
+  const etiquetaDelBoton = () => {
+    if (esPasoDeIdentidad)
+      return etiquetaDeIdentidad(puedeSeguirDeIdentidad, chequeoFallado);
+    return paso === STEP.FINAL ? "Enviar mi alta" : "Continuar";
+  };
+
   return (
     <Wrapper>
       <Columna>
@@ -265,7 +321,15 @@ const AltaPage = ({ sujetoId }) => {
                 />
               </FormSection>
             )}
-            {paso === STEP.DOS ? (
+            {esPasoDeIdentidad ? (
+              <ValidacionIdentidad
+                validada={identidad.validada}
+                verificando={verificandoIdentidad}
+                enCurso={identidad.enCurso}
+                error={errorDeSalida ?? identidad.error ?? undefined}
+                retorno={retorno}
+              />
+            ) : paso === STEP.DOS ? (
               <DocumentosDelPaso
                 campos={camposDelPaso}
                 tipoSocietario={tipoSocietario}
@@ -310,13 +374,19 @@ const AltaPage = ({ sujetoId }) => {
               pasoAnterior ? () => dispatch(irAPaso(pasoAnterior)) : undefined
             }
             previousLabel="Volver"
-            nextLabel={paso === STEP.FINAL ? "Enviar mi alta" : "Continuar"}
-            isNextLoading={guardadoStatus === "loading"}
+            nextLabel={etiquetaDelBoton()}
+            isNextLoading={
+              guardadoStatus === "loading" ||
+              identidad.arranqueStatus === "loading"
+            }
             isNextDisabled={
               guardadoStatus === "loading" ||
               sinElegir ||
               sinAceptar ||
-              sinRegular
+              sinRegular ||
+              (esPasoDeIdentidad &&
+                (verificandoIdentidad ||
+                  identidad.arranqueStatus === "loading"))
             }
           />
         </WizardStepCard>

@@ -31,28 +31,20 @@ export const configDe = (condicionLegal, step) => ({
   step: CONFIG_STEP_NUMERO[step],
 });
 
-export const pasosDe = (condicionLegal) =>
-  condicionLegal === CONDICION_LEGAL.PJ
-    ? [STEP.CERO, STEP.UNO, STEP.DOS, STEP.FINAL]
-    : [STEP.CERO, STEP.UNO, STEP.FINAL];
+export const pasosDe = () => [STEP.CERO, STEP.UNO, STEP.DOS, STEP.FINAL];
 
 export const siguientePaso = (condicionLegal, completados) =>
   pasosDe(condicionLegal).find((paso) => !completados.includes(paso)) ?? null;
 
 /**
  * Cabecera de cada paso: el título y la bajada de la card, y la etiqueta corta
- * del Timeline. El paso 1 cambia según la condición legal.
+ * del Timeline. Los pasos 1 y 2 cambian según la condición legal.
  */
 const CABECERA = {
   [STEP.CERO]: {
     titulo: "Condición legal del titular",
     bajada: "Indicá quién va a ser el titular de la cuenta",
     etiqueta: "Condición legal",
-  },
-  [STEP.DOS]: {
-    titulo: "Documentación de la sociedad",
-    bajada: "Subí la documentación que corresponde al tipo de sociedad",
-    etiqueta: "Documentación",
   },
   [STEP.FINAL]: {
     titulo: "Términos y condiciones",
@@ -61,23 +53,39 @@ const CABECERA = {
   },
 };
 
-const CABECERA_UNO = {
-  [CONDICION_LEGAL.PF]: {
-    titulo: "Información personal",
-    bajada: "Contanos tu ocupación y si te alcanza alguna regulación",
-    etiqueta: "Información personal",
+const CABECERA_POR_CONDICION = {
+  [STEP.UNO]: {
+    [CONDICION_LEGAL.PF]: {
+      titulo: "Información personal",
+      bajada: "Contanos tu ocupación y si te alcanza alguna regulación",
+      etiqueta: "Información personal",
+    },
+    [CONDICION_LEGAL.PJ]: {
+      titulo: "Tipo de sociedad",
+      bajada: "Seleccioná el tipo de sociedad",
+      etiqueta: "Tipo de sociedad",
+    },
   },
-  [CONDICION_LEGAL.PJ]: {
-    titulo: "Tipo de sociedad",
-    bajada: "Seleccioná el tipo de sociedad",
-    etiqueta: "Tipo de sociedad",
+  [STEP.DOS]: {
+    [CONDICION_LEGAL.PF]: {
+      titulo: "Validación de identidad",
+      bajada:
+        "Para seguir con el alta necesitás validar tu identidad con 4i Digital",
+      etiqueta: "Validación de identidad",
+    },
+    [CONDICION_LEGAL.PJ]: {
+      titulo: "Documentación de la sociedad",
+      bajada: "Subí la documentación que corresponde al tipo de sociedad",
+      etiqueta: "Documentación",
+    },
   },
 };
 
-export const cabeceraDe = (condicionLegal, paso) =>
-  paso === STEP.UNO
-    ? (CABECERA_UNO[condicionLegal] ?? CABECERA_UNO[CONDICION_LEGAL.PF])
-    : CABECERA[paso];
+export const cabeceraDe = (condicionLegal, paso) => {
+  const porCondicion = CABECERA_POR_CONDICION[paso];
+  if (!porCondicion) return CABECERA[paso];
+  return porCondicion[condicionLegal] ?? porCondicion[CONDICION_LEGAL.PF];
+};
 
 /** Los pasos tal como los pide el Timeline de dcp: `{ id, label }`. */
 export const pasosDelTimeline = (condicionLegal) =>
