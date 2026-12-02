@@ -1,17 +1,21 @@
-const FORMATO_DIA = new Intl.DateTimeFormat("es-AR", {
-  day: "numeric",
-  month: "long",
-});
-
+/**
+ * Fecha del grupo como la escribe dcp-frontend en `ListGroup`: día y mes, y
+ * el año solamente cuando no es el actual.
+ */
 export const fechaLarga = (iso) => {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return "";
-  return FORMATO_DIA.format(fecha);
+  const anioActual = new Date().getFullYear();
+  return fecha.toLocaleDateString("es-ES", {
+    day: "numeric",
+    month: "long",
+    ...(fecha.getFullYear() !== anioActual && { year: "numeric" }),
+  });
 };
 
 /**
- * Agrupa los movimientos en días consecutivos, como el "Mi Actividad" de
- * dcp-frontend, que pone la fecha una vez y debajo las filas de ese día.
+ * Agrupa los movimientos en días consecutivos: la fecha va una vez y debajo
+ * las filas de ese día.
  */
 export const agruparPorDia = (movimientos) =>
   movimientos.reduce((dias, movimiento) => {
