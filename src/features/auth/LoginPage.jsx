@@ -41,11 +41,12 @@ const LoginPage = ({ onRegistrar, onVolver }) => {
             </Typography>
             <Campos>
               <InputForm
-                type="email"
+                type="text"
                 name="mail"
                 label="Mail"
                 placeholder="tu@mail.com"
                 value={values.mail}
+                enabledBorder
                 onChange={(campo, valor) => setFieldValue(campo, valor)}
                 error={touched.mail ? errors.mail : undefined}
               />
@@ -55,6 +56,7 @@ const LoginPage = ({ onRegistrar, onVolver }) => {
                 label="Contraseña"
                 placeholder="Tu contraseña"
                 value={values.password}
+                enabledBorder
                 onChange={(campo, valor) => setFieldValue(campo, valor)}
                 error={touched.password ? errors.password : undefined}
               />

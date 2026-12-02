@@ -22,7 +22,7 @@ const validationSchema = Yup.object({
 });
 
 const CAMPOS = [
-  { name: "mail", label: "Mail", type: "email", placeholder: "tu@mail.com" },
+  { name: "mail", label: "Mail", type: "text", placeholder: "tu@mail.com" },
   { name: "nombre", label: "Nombre", type: "text", placeholder: "Ana" },
   { name: "apellido", label: "Apellido", type: "text", placeholder: "Pérez" },
   {
@@ -75,6 +75,7 @@ const RegistroPage = ({ onIrALogin, onVolver }) => {
                   label={label}
                   placeholder={placeholder}
                   value={values[name]}
+                  enabledBorder
                   onChange={(campo, valor) => setFieldValue(campo, valor)}
                   error={touched[name] ? errors[name] : undefined}
                 />

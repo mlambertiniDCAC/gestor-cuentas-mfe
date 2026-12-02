@@ -66,9 +66,7 @@ describe("App mount", () => {
 
   it("arranca el alta pidiendo el CUIT cuando la persona no tiene sujeto", async () => {
     renderWith(sesion([]));
-    expect(
-      await screen.findByLabelText("CUIT o CUIL del titular")
-    ).toBeTruthy();
+    expect(await screen.findByText("CUIT o CUIL del titular")).toBeTruthy();
   });
 
   it("muestra el header cuando un sujeto está aceptado", () => {

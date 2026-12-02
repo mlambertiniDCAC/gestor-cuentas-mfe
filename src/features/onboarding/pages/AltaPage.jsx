@@ -3,6 +3,8 @@ import PropTypes from "prop-types";
 import { useDispatch, useSelector } from "react-redux";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
+import { InputForm } from "src/components/Form/InputForm";
+import WizardStepCard from "src/components/WizardStepCard/WizardStepCard";
 import { InfoMessage } from "src/components/common/InfoMessage";
 import Skeleton from "src/components/common/Skeleton";
 import {
@@ -17,13 +19,7 @@ import { CONDICION_LEGAL, STEP, TITULO_PASO, pasosDe } from "../lib/flujos";
 import CamposDelPaso from "../components/CamposDelPaso";
 import DocumentosDelPaso from "../components/DocumentosDelPaso";
 import { documentosDe, faltantes } from "../lib/documentos";
-import {
-  Actions,
-  Card,
-  ERROR_COLOR,
-  Field,
-  Wrapper,
-} from "../components/FormCard";
+import { Wrapper } from "../components/FormCard";
 import { esCuitValido, refExternaDeCuit } from "../lib/refExterna";
 
 const valoresIniciales = (campos) =>
@@ -93,34 +89,37 @@ const AltaPage = ({ sujetoId }) => {
   const total = pasosDe(condicionLegal).length;
   const numero = paso ? pasosDe(condicionLegal).indexOf(paso) + 1 : total;
 
+  const reintentarPaso = () =>
+    dispatch(
+      fetchStepConfig({
+        condicionLegal,
+        step: paso,
+        tipoSocietario: paso === STEP.DOS ? tipoSocietario : undefined,
+      })
+    );
+
   if (!camposDelPaso && camposStatus === "failed") {
     return (
       <Wrapper>
-        <Card as="div">
-          <InfoMessage
-            variant="danger"
-            message="No pudimos cargar este paso del alta. Probá de nuevo."
-          />
-          <Actions>
+        <WizardStepCard onSubmit={(evento) => evento.preventDefault()}>
+          <WizardStepCard.Header title="No pudimos cargar este paso" />
+          <WizardStepCard.Body>
+            <InfoMessage
+              variant="danger"
+              message="No pudimos cargar este paso del alta. Probá de nuevo."
+            />
+          </WizardStepCard.Body>
+          <WizardStepCard.Footer>
             <Button
               tone="brand"
-              role="secondary"
+              role="primary"
               type="button"
-              onClick={() =>
-                dispatch(
-                  fetchStepConfig({
-                    condicionLegal,
-                    step: paso,
-                    tipoSocietario:
-                      paso === STEP.DOS ? tipoSocietario : undefined,
-                  })
-                )
-              }
+              onClick={reintentarPaso}
             >
               Reintentar
             </Button>
-          </Actions>
-        </Card>
+          </WizardStepCard.Footer>
+        </WizardStepCard>
       </Wrapper>
     );
   }
@@ -183,73 +182,70 @@ const AltaPage = ({ sujetoId }) => {
 
   return (
     <Wrapper>
-      <Card onSubmit={enviar} noValidate>
-        <Typography variant="small">
-          Paso {numero} de {total}
-        </Typography>
-        <Typography variant="h3">{TITULO_PASO[paso]}</Typography>
-        {pideCuit && (
-          <Field>
-            <Typography variant="small">CUIT o CUIL del titular</Typography>
-            <input
-              aria-label="CUIT o CUIL del titular"
-              type="text"
+      <WizardStepCard onSubmit={enviar}>
+        <WizardStepCard.Header
+          title={TITULO_PASO[paso]}
+          subtitle={`Paso ${numero} de ${total}`}
+        />
+        <WizardStepCard.Body gap={20}>
+          {pideCuit && (
+            <InputForm
+              type="cuit"
               name="cuit"
+              label="CUIT o CUIL del titular"
+              placeholder="20-12345678-9"
               value={cuit}
-              onChange={(event) => setCuit(event.target.value)}
+              enabledBorder
+              onChange={(campo, valor) => setCuit(valor)}
+              error={
+                cuit !== "" && !esCuitValido(cuit)
+                  ? "El CUIT o CUIL no es válido"
+                  : undefined
+              }
             />
-            {cuit !== "" && !esCuitValido(cuit) && (
-              <Typography variant="small" color={ERROR_COLOR}>
-                El CUIT o CUIL no es válido
-              </Typography>
-            )}
-          </Field>
-        )}
-        {paso === STEP.DOS ? (
-          <DocumentosDelPaso
-            campos={camposDelPaso}
-            tipoSocietario={tipoSocietario}
-            archivos={archivos}
-            cargados={cargados}
-            onArchivo={(codigo, file) =>
-              setArchivos((previos) => ({ ...previos, [codigo]: file }))
-            }
-          />
-        ) : (
-          <CamposDelPaso
-            campos={camposDelPaso}
-            valores={valores}
-            onChange={(nombre, valor) =>
-              setValores((previos) => ({ ...previos, [nombre]: valor }))
-            }
-          />
-        )}
-        {faltaAlgo && (
-          <InfoMessage
-            variant="warning"
-            message="Te falta cargar alguno de los documentos obligatorios."
-          />
-        )}
-        {guardadoError && (
-          <InfoMessage variant="danger" message={guardadoError} />
-        )}
-        <Actions>
-          <Button
-            tone="brand"
-            role="primary"
-            type="submit"
-            loading={guardadoStatus === "loading"}
-            disabled={guardadoStatus === "loading" || sinElegir || sinAceptar}
-          >
-            {paso === STEP.FINAL ? "Enviar mi alta" : "Continuar"}
-          </Button>
-        </Actions>
-        {completados.length > 0 && (
-          <Typography variant="small">
-            Guardamos lo que cargaste: podés volver y seguir después.
-          </Typography>
-        )}
-      </Card>
+          )}
+          {paso === STEP.DOS ? (
+            <DocumentosDelPaso
+              campos={camposDelPaso}
+              tipoSocietario={tipoSocietario}
+              archivos={archivos}
+              cargados={cargados}
+              onArchivo={(codigo, file) =>
+                setArchivos((previos) => ({ ...previos, [codigo]: file }))
+              }
+            />
+          ) : (
+            <CamposDelPaso
+              campos={camposDelPaso}
+              valores={valores}
+              onChange={(nombre, valor) =>
+                setValores((previos) => ({ ...previos, [nombre]: valor }))
+              }
+            />
+          )}
+          {faltaAlgo && (
+            <InfoMessage
+              variant="warning"
+              message="Te falta cargar alguno de los documentos obligatorios."
+            />
+          )}
+          {guardadoError && (
+            <InfoMessage variant="danger" message={guardadoError} />
+          )}
+          {completados.length > 0 && (
+            <Typography variant="small">
+              Guardamos lo que cargaste: podés volver y seguir después.
+            </Typography>
+          )}
+        </WizardStepCard.Body>
+        <WizardStepCard.Footer
+          nextLabel={paso === STEP.FINAL ? "Enviar mi alta" : "Continuar"}
+          isNextLoading={guardadoStatus === "loading"}
+          isNextDisabled={
+            guardadoStatus === "loading" || sinElegir || sinAceptar
+          }
+        />
+      </WizardStepCard>
     </Wrapper>
   );
 };

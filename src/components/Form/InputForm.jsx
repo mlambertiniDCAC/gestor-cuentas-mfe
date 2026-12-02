@@ -139,6 +139,7 @@ export const InputForm = ({
       case "text":
         return (
           <InputText
+            enabledBorder={enabledBorder}
             maxCharacters={maxCharacters}
             name={name}
             onChange={onChange}
@@ -151,6 +152,7 @@ export const InputForm = ({
       case "number":
         return (
           <InputText
+            enabledBorder={enabledBorder}
             value={value}
             maxCharacters={maxCharacters}
             formatter={formatIntegerInput}
@@ -181,6 +183,7 @@ export const InputForm = ({
       case "cuit":
         return (
           <InputText
+            enabledBorder={enabledBorder}
             value={value ? formatCUIT(value) : ""}
             maxCharacters={maxCharacters}
             placeholder={placeholder}
@@ -242,6 +245,7 @@ export const InputForm = ({
       case "toggle":
         return (
           <Toggle
+            enabledBorder={enabledBorder}
             value={value}
             name={name}
             onChange={(name, newValue) => onChange(name, newValue)}
@@ -261,6 +265,7 @@ export const InputForm = ({
       case "search":
         return (
           <InputSearch
+            enabledBorder={enabledBorder}
             minCharacters={minCharacters}
             callback={callback}
             onSelect={onChange}

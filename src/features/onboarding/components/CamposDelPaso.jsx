@@ -27,6 +27,7 @@ const CamposDelPaso = ({ campos, valores, onChange }) =>
               ? Boolean(valor)
               : (valor ?? "")
         }
+        enabledBorder
         onChange={(campoNombre, nuevo) =>
           onChange(
             campoNombre,
