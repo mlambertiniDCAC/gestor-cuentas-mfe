@@ -1,0 +1,220 @@
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { configureStore } from "@reduxjs/toolkit";
+
+const get = vi.fn();
+const post = vi.fn();
+const put = vi.fn();
+vi.mock("src/lib/axiosInstance", () => ({
+  default: {
+    get: (...a) => get(...a),
+    post: (...a) => post(...a),
+    put: (...a) => put(...a),
+  },
+}));
+
+const { default: altaReducer, selectPasoActual } =
+  await import("../store/altaSlice");
+const {
+  fetchDraft,
+  fetchEstadoAlta,
+  fetchStepConfig,
+  guardarPaso,
+  iniciarAlta,
+} = await import("../store/altaActions");
+
+const makeStore = () => configureStore({ reducer: { alta: altaReducer } });
+
+describe("iniciarAlta (step_0)", () => {
+  beforeEach(() => post.mockReset());
+
+  it("manda tipo_flujo, step y value, que es el contrato del POST del draft", async () => {
+    post.mockResolvedValueOnce({
+      data: { data: { status: "EN_PROGRESO", completed_steps: ["step_0"] } },
+    });
+    const store = makeStore();
+    await store.dispatch(iniciarAlta({ sujetoId: "38", condicionLegal: "PF" }));
+    expect(post).toHaveBeenCalledWith("/v1/onboarding/compliance/38/draft", {
+      tipo_flujo: "ALTA_CVU",
+      step: "step_0",
+      value: { condicion_legal: "PF" },
+    });
+    expect(store.getState().alta.condicionLegal).toBe("PF");
+    expect(store.getState().alta.completados).toEqual(["step_0"]);
+  });
+
+  it("guarda el error cuando el gateway rechaza", async () => {
+    post.mockRejectedValueOnce({
+      response: { status: 403, data: { message: "no sos persona del sujeto" } },
+    });
+    const store = makeStore();
+    await store.dispatch(iniciarAlta({ sujetoId: "38", condicionLegal: "PF" }));
+    expect(store.getState().alta).toMatchObject({
+      guardadoStatus: "failed",
+      guardadoError: "no sos persona del sujeto",
+    });
+  });
+});
+
+describe("guardarPaso", () => {
+  beforeEach(() => put.mockReset());
+
+  it("manda flujo, step y data, que es el contrato del PUT del draft", async () => {
+    put.mockResolvedValueOnce({
+      data: {
+        data: { status: "EN_PROGRESO", completed_steps: ["step_0", "step_1"] },
+      },
+    });
+    const store = makeStore();
+    await store.dispatch(
+      guardarPaso({
+        sujetoId: "38",
+        condicionLegal: "PF",
+        step: "step_1",
+        data: {
+          ocupacion: "Comerciante",
+          sujeto_obligado: false,
+          persona_expuesta_politicamente: false,
+        },
+      })
+    );
+    expect(put).toHaveBeenCalledWith("/v1/onboarding/compliance/38/draft", {
+      flujo: "ALTA_CVU_PF",
+      step: "step_1",
+      data: {
+        ocupacion: "Comerciante",
+        sujeto_obligado: false,
+        persona_expuesta_politicamente: false,
+      },
+    });
+    expect(store.getState().alta.completados).toEqual(["step_0", "step_1"]);
+  });
+
+  it("el flujo de una jurídica es ALTA_CVU_PJ", async () => {
+    put.mockResolvedValueOnce({ data: { data: { completed_steps: [] } } });
+    const store = makeStore();
+    await store.dispatch(
+      guardarPaso({
+        sujetoId: "38",
+        condicionLegal: "PJ",
+        step: "step_1",
+        data: { tipo_societario: "SRL" },
+      })
+    );
+    expect(put.mock.calls[0][1].flujo).toBe("ALTA_CVU_PJ");
+  });
+
+  it("con archivos manda multipart con un campo por código de documento", async () => {
+    put.mockResolvedValueOnce({ data: { data: { completed_steps: [] } } });
+    const store = makeStore();
+    const file = new File(["x"], "estatuto.pdf", { type: "application/pdf" });
+    await store.dispatch(
+      guardarPaso({
+        sujetoId: "38",
+        condicionLegal: "PJ",
+        step: "step_2",
+        data: {},
+        archivos: [{ codigo: "estatuto_social", file }],
+      })
+    );
+    const cuerpo = put.mock.calls[0][1];
+    expect(cuerpo).toBeInstanceOf(FormData);
+    expect(cuerpo.get("flujo")).toBe("ALTA_CVU_PJ");
+    expect(cuerpo.get("step")).toBe("step_2");
+    expect(cuerpo.get("data")).toBe("{}");
+    expect(cuerpo.get("estatuto_social")).toBe(file);
+  });
+});
+
+describe("fetchDraft", () => {
+  beforeEach(() => get.mockReset());
+
+  it("retoma la condición legal y el tipo societario de lo ya cargado", async () => {
+    get.mockResolvedValueOnce({
+      data: {
+        data: {
+          id: 7,
+          status: "EN_PROGRESO",
+          completed_steps: ["step_0", "step_1"],
+          form_values: {
+            step_0: { condicion_legal: "PJ" },
+            step_1: { tipo_societario: "SA" },
+          },
+        },
+      },
+    });
+    const store = makeStore();
+    await store.dispatch(fetchDraft({ sujetoId: "38" }));
+    expect(store.getState().alta).toMatchObject({
+      condicionLegal: "PJ",
+      tipoSocietario: "SA",
+      completados: ["step_0", "step_1"],
+    });
+    expect(selectPasoActual(store.getState())).toBe("step_2");
+  });
+
+  it("sin draft todavía arranca por el step_0 y no se queda cargando", async () => {
+    get.mockRejectedValueOnce({ response: { status: 404, data: {} } });
+    const store = makeStore();
+    await store.dispatch(fetchDraft({ sujetoId: "38" }));
+    expect(store.getState().alta.draftStatus).toBe("succeeded");
+    expect(selectPasoActual(store.getState())).toBe("step_0");
+  });
+});
+
+describe("fetchStepConfig", () => {
+  beforeEach(() => get.mockReset());
+
+  it("pide el step-config con el flujo y el número del paso", async () => {
+    get.mockResolvedValueOnce({
+      data: { data: { ocupacion: { input_type: "select", options: [] } } },
+    });
+    const store = makeStore();
+    await store.dispatch(
+      fetchStepConfig({ condicionLegal: "PF", step: "step_1" })
+    );
+    expect(get).toHaveBeenCalledWith("/v1/onboarding/compliance/steps", {
+      params: { flujo: "alta_cvu_pf", step: 1 },
+    });
+    expect(store.getState().alta.campos.step_1).toHaveProperty("ocupacion");
+  });
+
+  it("los documentos se piden filtrados por tipo societario", async () => {
+    get.mockResolvedValueOnce({ data: { data: {} } });
+    const store = makeStore();
+    await store.dispatch(
+      fetchStepConfig({
+        condicionLegal: "PJ",
+        step: "step_2",
+        tipoSocietario: "SOCH",
+      })
+    );
+    expect(get.mock.calls[0][1].params).toEqual({
+      flujo: "alta_cvu_pj",
+      step: 2,
+      tipo_societario: "SOCH",
+    });
+  });
+});
+
+describe("fetchEstadoAlta", () => {
+  beforeEach(() => get.mockReset());
+
+  it("guarda el estado y los datos de firma", async () => {
+    get.mockResolvedValueOnce({
+      data: {
+        data: {
+          estado: "en_revision",
+          firma: {
+            es_firmante: true,
+            quorum: { minimo_requerido: 1, total_firmantes: 2 },
+            firmantes: [],
+          },
+        },
+      },
+    });
+    const store = makeStore();
+    await store.dispatch(fetchEstadoAlta({ sujetoId: "38" }));
+    expect(store.getState().alta.estado).toBe("en_revision");
+    expect(store.getState().alta.firma.es_firmante).toBe(true);
+  });
+});

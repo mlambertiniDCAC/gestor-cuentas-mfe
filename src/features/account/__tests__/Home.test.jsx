@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Provider } from "react-redux";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
 import { ThemeProvider } from "styled-components";
 import { lightTheme } from "../../../assets/themes";
@@ -53,16 +53,25 @@ describe("Home", () => {
     expect(await screen.findByText("Activar cuenta CVU")).toBeTruthy();
   });
 
-  it("opens onboarding in a new tab from the activation CTA", async () => {
+  it("lleva al alta dentro del MFE desde el CTA de activación", async () => {
     const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
     get.mockResolvedValueOnce({ data: { code: 200, data: [] } });
-    renderHome();
-    fireEvent.click(await screen.findByText("Activar cuenta CVU"));
-    expect(openSpy).toHaveBeenCalledWith(
-      expect.any(String),
-      "_blank",
-      "noopener,noreferrer"
+    const store = configureStore({ reducer: rootReducer });
+    render(
+      <Provider store={store}>
+        <MemoryRouter initialEntries={["/"]}>
+          <ThemeProvider theme={lightTheme}>
+            <Routes>
+              <Route path="/" element={<Home />} />
+              <Route path="/alta" element={<p>el alta del MFE</p>} />
+            </Routes>
+          </ThemeProvider>
+        </MemoryRouter>
+      </Provider>
     );
+    fireEvent.click(await screen.findByText("Activar cuenta CVU"));
+    expect(await screen.findByText("el alta del MFE")).toBeTruthy();
+    expect(openSpy).not.toHaveBeenCalled();
     openSpy.mockRestore();
   });
 

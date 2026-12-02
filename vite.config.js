@@ -12,18 +12,10 @@ export default defineConfig(({ mode, command }) => {
     );
   }
 
-  if (command === "build" && mode === "production" && !env.ONBOARDING_PSP_URL) {
-    throw new Error(
-      "[gestor-cuentas-mfe] Build de producción sin ONBOARDING_PSP_URL. " +
-        "Completá .env.production (o inyectá la variable) con la URL del onboarding PSP."
-    );
-  }
-
   return {
     base: "/",
     define: {
       __APIGW_PSP_URL__: JSON.stringify(env.APIGW_PSP_URL || ""),
-      __ONBOARDING_PSP_URL__: JSON.stringify(env.ONBOARDING_PSP_URL || ""),
     },
     plugins: [
       react(),
