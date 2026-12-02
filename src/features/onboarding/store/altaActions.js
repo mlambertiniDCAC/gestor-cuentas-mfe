@@ -69,11 +69,19 @@ export const guardarPaso = createAsyncThunk(
     { rejectWithValue }
   ) => {
     const flujo = FLUJO_POR_CONDICION[condicionLegal];
+    const esMultipart =
+      Boolean(archivos?.length) || Object.keys(omitidos ?? {}).length > 0;
     try {
-      const response = archivos?.length
+      const response = esMultipart
         ? await axiosInstance.put(
             rutaDraft(sujetoId),
-            cuerpoConArchivos({ flujo, step, data, archivos, omitidos })
+            cuerpoConArchivos({
+              flujo,
+              step,
+              data,
+              archivos: archivos ?? [],
+              omitidos,
+            })
           )
         : await axiosInstance.put(rutaDraft(sujetoId), { flujo, step, data });
       return { step, progreso: unwrap(response) };

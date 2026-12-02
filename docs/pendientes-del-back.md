@@ -37,19 +37,32 @@ Cuando 4i cierra la validación, el navegador vuelve a
 hoy no apunta al MFE.
 
 **Mientras tanto:** el MFE no depende de ese retorno. Repregunta el estado con
-`GET /v1/identidad/me` —hay un botón "Ya la validé, actualizar"— y el gateway invalida su
-cache `identidad:{sub}` en el retorno, así que el estado nuevo se ve en el acto y no hace falta
-volver a loguearse.
+`GET /v1/identidad/me` —hay un botón "Ya la validé, actualizar", y el paso de identidad del
+alta lo pide al entrar— y el gateway invalida su cache `identidad:{sub}` en el retorno, así que
+el estado nuevo se ve en el acto y no hace falta volver a loguearse. El front ya sabe leer el
+retorno (`resultado`, `grupo`, `identidad_step`) y traducir cada grupo a un mensaje; hoy esa
+query simplemente nunca le llega.
 
-**El cambio a pedir:** apuntar `IDENTIDAD_FRONT_RETORNO_URL` a la pantalla de estado del alta
-del MFE (`gestor-cuentas-mfe.vercel.app`), para que la persona vuelva a donde arrancó en vez de
-caer en otra app.
+**El cambio a pedir:** apuntar `IDENTIDAD_FRONT_RETORNO_URL` al MFE
+(`gestor-cuentas-mfe.vercel.app`), para que la persona vuelva a donde arrancó en vez de caer en
+otra app. Ahora pesa más que antes: la validación de identidad es un paso del alta de una
+persona física, así que el retorno cae en medio del alta y no después.
+
+Es una sola URL para todo el perímetro (`identidad.config.ts`), no una por front: apuntarla al
+MFE se la saca a dcp-frontend. Es una decisión de infra, no del MFE.
 
 ## Lo que no es un pendiente, aunque se haya dicho que sí
 
-El `step_2` de validación de identidad del flujo de persona física. No falta: **se retiró a
-propósito**. La identidad dejó de ser un paso del draft y pasó a ser una propiedad del `sub`,
-que resuelve el módulo `identidad` de `ms-compliance` y gatea `IdentidadValidadaGuard` del
-gateway al operar. El módulo viejo (`compliance-validacion-identidad`) ya no existe: se retiró
-con la migración `1790600000000`. El `step-config` de persona física tampoco responde 501 en el
-paso 2 — devuelve `{ campos: {} }`.
+**El handler del `step_2` de persona física.** `compliance-draft.module.ts` registra, para
+`ALTA_CVU_PF`, solo `step_1` y `step_final`: un `PUT` con `step: "step_2"` y flujo de física es
+400. No falta, **se retiró a propósito**: la identidad dejó de ser un paso del draft y pasó a
+ser una propiedad del `sub`, que resuelve el módulo `identidad` de `ms-compliance` y gatea
+`IdentidadValidadaGuard` del gateway al operar. El módulo viejo
+(`compliance-validacion-identidad`) ya no existe: se retiró con la migración `1790600000000`. El
+`step-config` tampoco responde 501 en ese paso — devuelve `{ campos: {} }`, o sea "el paso
+existe y no tiene campos".
+
+Que no sea un paso del draft **no quiere decir que no sea un paso del alta**: para la persona
+física lo es, y el front lo resuelve con `GET /v1/identidad/me` sin guardar nada
+(`docs/alta-en-el-mfe.md`). dcp-frontend tiene un TODO para guardar ahí el `validacion_id`
+cuando el handler exista; para el MFE eso no agrega nada, así que no se pide.

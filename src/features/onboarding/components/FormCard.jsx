@@ -1,5 +1,6 @@
 import styled from "styled-components";
 import { hasta } from "src/assets/breakpoints";
+import { WIZARD_STEP_CARD_MAX_WIDTH } from "src/components/WizardStepCard/WizardStepCard";
 
 /**
  * Pantalla de un formulario suelto (ingreso, registro, pasos del alta), con la
@@ -68,3 +69,18 @@ export const Actions = styled.div`
 `;
 
 export const ERROR_COLOR = "#c0392b";
+
+/**
+ * La columna de los pasos del alta: el Timeline arriba y la card debajo, con el
+ * ancho de la card. Es el `Content` del layout del alta de dcp
+ * (`features/activateAccountCvu/components/ActivateAccountCvuLayout`).
+ */
+export const Columna = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 24px;
+  width: 100%;
+  max-width: ${WIZARD_STEP_CARD_MAX_WIDTH}px;
+  margin: 0 auto;
+`;

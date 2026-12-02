@@ -1,46 +1,58 @@
 import PropTypes from "prop-types";
 import styled from "styled-components";
-import { Typography } from "src/components/Typography";
+import { FormSection, FormSections } from "src/components/Form/FormSection";
+import { InputFile } from "src/components/Form/InputFile/InputFile";
 import { documentosDe } from "../lib/documentos";
 
-const Grupo = styled.div`
+const Lista = styled.div`
   display: flex;
   flex-direction: column;
   gap: 12px;
+  width: 100%;
 `;
 
-const Doc = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`;
+/**
+ * Lo ya subido al draft no vuelve como `File`: el InputFile acepta un objeto
+ * con `name` y lo muestra como adjunto.
+ */
+const adjuntoCargado = (label) => ({ name: `${label} (ya cargado)` });
 
-const ListaDocumentos = ({ documentos, archivos, cargados, onArchivo }) => (
-  <Grupo>
+const ListaDocumentos = ({
+  documentos,
+  archivos,
+  cargados,
+  omitidos,
+  obligatorio,
+  onArchivo,
+  onOmitir,
+}) => (
+  <Lista>
     {documentos.map(({ value, label }) => (
-      <Doc key={value}>
-        <Typography variant="small">{label}</Typography>
-        <input
-          aria-label={label}
-          type="file"
-          name={value}
-          onChange={(event) =>
-            onArchivo(value, event.target.files?.[0] ?? null)
-          }
-        />
-        {cargados.includes(value) && !archivos[value] && (
-          <Typography variant="small">Ya cargado</Typography>
-        )}
-      </Doc>
+      <InputFile
+        key={value}
+        title={obligatorio ? `${label} *` : label}
+        value={
+          archivos[value] ??
+          (cargados.includes(value) ? adjuntoCargado(label) : null)
+        }
+        allowSkip={obligatorio}
+        skipped={Boolean(omitidos[value])}
+        skipReason={omitidos[value]?.motivo ?? ""}
+        onSubmit={(file) => onArchivo(value, file)}
+        onSkipChange={(omitido, motivo) => onOmitir(value, omitido, motivo)}
+      />
     ))}
-  </Grupo>
+  </Lista>
 );
 
 ListaDocumentos.propTypes = {
   documentos: PropTypes.array.isRequired,
   archivos: PropTypes.object.isRequired,
   cargados: PropTypes.array.isRequired,
+  omitidos: PropTypes.object.isRequired,
+  obligatorio: PropTypes.bool,
   onArchivo: PropTypes.func.isRequired,
+  onOmitir: PropTypes.func.isRequired,
 };
 
 const DocumentosDelPaso = ({
@@ -48,35 +60,38 @@ const DocumentosDelPaso = ({
   tipoSocietario,
   archivos,
   cargados,
+  omitidos,
   onArchivo,
+  onOmitir,
 }) => {
   const { obligatorios, condicionales } = documentosDe(campos, tipoSocietario);
 
   return (
-    <Grupo>
-      <Typography variant="small" fontWeight="bold">
-        Documentación obligatoria
-      </Typography>
-      <ListaDocumentos
-        documentos={obligatorios}
-        archivos={archivos}
-        cargados={cargados}
-        onArchivo={onArchivo}
-      />
+    <FormSections $gap={24}>
+      <FormSection title="Documentación obligatoria">
+        <ListaDocumentos
+          documentos={obligatorios}
+          archivos={archivos}
+          cargados={cargados}
+          omitidos={omitidos}
+          obligatorio
+          onArchivo={onArchivo}
+          onOmitir={onOmitir}
+        />
+      </FormSection>
       {condicionales.length > 0 && (
-        <>
-          <Typography variant="small" fontWeight="bold">
-            Solo si corresponde
-          </Typography>
+        <FormSection title="Solo si corresponde">
           <ListaDocumentos
             documentos={condicionales}
             archivos={archivos}
             cargados={cargados}
+            omitidos={omitidos}
             onArchivo={onArchivo}
+            onOmitir={onOmitir}
           />
-        </>
+        </FormSection>
       )}
-    </Grupo>
+    </FormSections>
   );
 };
 
@@ -85,7 +100,9 @@ DocumentosDelPaso.propTypes = {
   tipoSocietario: PropTypes.string,
   archivos: PropTypes.object.isRequired,
   cargados: PropTypes.array.isRequired,
+  omitidos: PropTypes.object.isRequired,
   onArchivo: PropTypes.func.isRequired,
+  onOmitir: PropTypes.func.isRequired,
 };
 
 export default DocumentosDelPaso;

@@ -12,8 +12,14 @@ vi.mock("src/lib/axiosInstance", () => ({
   },
 }));
 
-const { default: altaReducer, selectPasoActual } =
-  await import("../store/altaSlice");
+const {
+  default: altaReducer,
+  irAPaso,
+  selectPasoActual,
+  selectPasoAnterior,
+} = await import("../store/altaSlice");
+const { default: identidadReducer } = await import("../store/identidadSlice");
+const { fetchEstadoIdentidad } = await import("../store/identidadActions");
 const {
   fetchDraft,
   fetchEstadoAlta,
@@ -23,6 +29,11 @@ const {
 } = await import("../store/altaActions");
 
 const makeStore = () => configureStore({ reducer: { alta: altaReducer } });
+
+const makeStoreConIdentidad = () =>
+  configureStore({
+    reducer: { alta: altaReducer, identidad: identidadReducer },
+  });
 
 describe("iniciarAlta (step_0)", () => {
   beforeEach(() => post.mockReset());
@@ -216,5 +227,177 @@ describe("fetchEstadoAlta", () => {
     await store.dispatch(fetchEstadoAlta({ sujetoId: "38" }));
     expect(store.getState().alta.estado).toBe("en_revision");
     expect(store.getState().alta.firma.es_firmante).toBe(true);
+  });
+});
+
+describe("volver a un paso ya completado", () => {
+  beforeEach(() => {
+    get.mockReset();
+    post.mockReset();
+    put.mockReset();
+  });
+
+  const conDraftPf = async (store) => {
+    get.mockResolvedValueOnce({
+      data: {
+        data: {
+          completed_steps: ["step_0", "step_1"],
+          form_values: {
+            step_0: { condicion_legal: "PF" },
+            step_1: { ocupacion: "Comerciante" },
+          },
+        },
+      },
+    });
+    await store.dispatch(fetchDraft({ sujetoId: "38" }));
+  };
+
+  it("el paso actual sigue siendo el primero sin completar", async () => {
+    const store = makeStore();
+    await conDraftPf(store);
+    expect(selectPasoActual(store.getState())).toBe("step_2");
+  });
+
+  it("irAPaso muestra un paso que ya estaba completo", async () => {
+    const store = makeStore();
+    await conDraftPf(store);
+    store.dispatch(irAPaso("step_0"));
+    expect(selectPasoActual(store.getState())).toBe("step_0");
+  });
+
+  it("ignora un paso que no pertenece al flujo", async () => {
+    const store = makeStore();
+    await conDraftPf(store);
+    store.dispatch(irAPaso("step_9"));
+    expect(selectPasoActual(store.getState())).toBe("step_2");
+  });
+
+  it("el paso anterior sale del flujo y el step_0 no tiene", async () => {
+    const store = makeStore();
+    await conDraftPf(store);
+    expect(selectPasoAnterior(store.getState())).toBe("step_1");
+    store.dispatch(irAPaso("step_2"));
+    expect(selectPasoAnterior(store.getState())).toBe("step_1");
+    store.dispatch(irAPaso("step_1"));
+    expect(selectPasoAnterior(store.getState())).toBe("step_0");
+    store.dispatch(irAPaso("step_0"));
+    expect(selectPasoAnterior(store.getState())).toBeNull();
+  });
+
+  it("guardar el paso devuelve el alta a donde iba", async () => {
+    const store = makeStore();
+    await conDraftPf(store);
+    store.dispatch(irAPaso("step_1"));
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    await store.dispatch(
+      guardarPaso({
+        sujetoId: "38",
+        condicionLegal: "PF",
+        step: "step_1",
+        data: { ocupacion: "Monotributista" },
+      })
+    );
+    expect(store.getState().alta.pasoElegido).toBeNull();
+    expect(selectPasoActual(store.getState())).toBe("step_2");
+  });
+
+  it("cambiar de condición legal tira lo cargado para la otra", async () => {
+    const store = makeStore();
+    await conDraftPf(store);
+    get.mockResolvedValueOnce({
+      data: { data: { ocupacion: { input_type: "select", options: [] } } },
+    });
+    await store.dispatch(
+      fetchStepConfig({ condicionLegal: "PF", step: "step_1" })
+    );
+    expect(store.getState().alta.campos.step_1).toHaveProperty("ocupacion");
+
+    store.dispatch(irAPaso("step_0"));
+    post.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0"] } },
+    });
+    await store.dispatch(iniciarAlta({ sujetoId: "38", condicionLegal: "PJ" }));
+
+    expect(store.getState().alta).toMatchObject({
+      condicionLegal: "PJ",
+      campos: {},
+      formValues: {},
+      tipoSocietario: null,
+      completados: ["step_0"],
+    });
+    expect(selectPasoActual(store.getState())).toBe("step_1");
+  });
+
+  it("repetir la misma condición legal no borra lo ya cargado", async () => {
+    const store = makeStore();
+    await conDraftPf(store);
+    store.dispatch(irAPaso("step_0"));
+    post.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    await store.dispatch(iniciarAlta({ sujetoId: "38", condicionLegal: "PF" }));
+    expect(store.getState().alta.formValues.step_1).toEqual({
+      ocupacion: "Comerciante",
+    });
+    expect(selectPasoActual(store.getState())).toBe("step_2");
+  });
+});
+
+describe("el paso de identidad de una física", () => {
+  beforeEach(() => get.mockReset());
+
+  const conDraftPf = async (store) => {
+    get.mockResolvedValueOnce({
+      data: {
+        data: {
+          completed_steps: ["step_0", "step_1"],
+          form_values: { step_0: { condicion_legal: "PF" } },
+        },
+      },
+    });
+    await store.dispatch(fetchDraft({ sujetoId: "38" }));
+  };
+
+  it("sin validar, el alta se para en el paso de identidad", async () => {
+    const store = makeStoreConIdentidad();
+    await conDraftPf(store);
+    get.mockResolvedValueOnce({ data: { validada: false } });
+    await store.dispatch(fetchEstadoIdentidad());
+    expect(selectPasoActual(store.getState())).toBe("step_2");
+  });
+
+  it("ya validada, el paso se da por hecho y sigue en los términos", async () => {
+    const store = makeStoreConIdentidad();
+    await conDraftPf(store);
+    get.mockResolvedValueOnce({ data: { validada: true } });
+    await store.dispatch(fetchEstadoIdentidad());
+    expect(selectPasoActual(store.getState())).toBe("step_final");
+  });
+
+  it("el back nunca completa el step_2 de una física: no está en el draft", async () => {
+    const store = makeStoreConIdentidad();
+    await conDraftPf(store);
+    expect(store.getState().alta.completados).not.toContain("step_2");
+  });
+
+  it("la identidad validada no le adelanta el paso a una jurídica", async () => {
+    const store = makeStoreConIdentidad();
+    get.mockResolvedValueOnce({
+      data: {
+        data: {
+          completed_steps: ["step_0", "step_1"],
+          form_values: {
+            step_0: { condicion_legal: "PJ" },
+            step_1: { tipo_societario: "SA" },
+          },
+        },
+      },
+    });
+    await store.dispatch(fetchDraft({ sujetoId: "38" }));
+    get.mockResolvedValueOnce({ data: { validada: true } });
+    await store.dispatch(fetchEstadoIdentidad());
+    expect(selectPasoActual(store.getState())).toBe("step_2");
   });
 });

@@ -24,6 +24,14 @@ vi.mock("../../../lib/axiosInstance", () => ({
   },
 }));
 
+const irA = vi.fn();
+const queryActual = vi.fn(() => "");
+vi.mock("src/lib/navegar", () => ({
+  irA: (...a) => irA(...a),
+  queryActual: (...a) => queryActual(...a),
+  limpiarDeLaQuery: () => {},
+}));
+
 const { rootReducer } = await import("../../../store/store");
 const { default: RegistroPage } = await import("../pages/RegistroPage");
 const { default: AltaContainer } = await import("../pages/AltaContainer");
@@ -137,6 +145,7 @@ const responder = (mapa) => {
           validada: false,
           validada_en: null,
           validacion_en_curso: false,
+          ...(mapa.identidad ?? {}),
         },
       });
     }
@@ -144,10 +153,15 @@ const responder = (mapa) => {
   });
 };
 
+const URL_DE_4I = "https://onboarding.4i4id.com/transaction/01J";
+
 beforeEach(() => {
   get.mockReset();
   post.mockReset();
   put.mockReset();
+  irA.mockReset();
+  queryActual.mockReset();
+  queryActual.mockReturnValue("");
 });
 
 describe("registro dentro del MFE", () => {
@@ -242,8 +256,8 @@ describe("alta de persona física", () => {
       AltaContainer,
       sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
     );
-    expect(await screen.findByText("¿Quién es el titular?")).toBeTruthy();
-    expect(screen.getByText("Paso 1 de 3")).toBeTruthy();
+    expect(await screen.findByText("El titular es:")).toBeTruthy();
+    expect(screen.getByText("Persona Humana")).toBeTruthy();
   });
 
   it("en el paso 1 pide ocupación, sujeto obligado y PEP", async () => {
@@ -255,16 +269,15 @@ describe("alta de persona física", () => {
       AltaContainer,
       sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
     );
-    expect(await screen.findByText("Ocupación")).toBeTruthy();
-    expect(screen.getByText("Soy sujeto obligado ante la UIF")).toBeTruthy();
-    expect(
-      screen.getByText("Soy una persona expuesta políticamente")
-    ).toBeTruthy();
+    expect(await screen.findByText("Elegí tu ocupación")).toBeTruthy();
+    expect(screen.getByText("Sujeto obligado")).toBeTruthy();
+    expect(screen.getByText("Persona Expuesta Políticamente")).toBeTruthy();
   });
 
   it("el último paso pide los términos y ofrece enviar el alta", async () => {
     responder({
       "steps:alta_cvu_pf:3": CAMPOS_STEP_FINAL,
+      identidad: { validada: true },
       draft: draft(["step_0", "step_1"], {
         step_0: { condicion_legal: "PF" },
       }),
@@ -274,9 +287,10 @@ describe("alta de persona física", () => {
       sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
     );
     expect(
-      await screen.findByText("Acepto los términos y condiciones")
+      await screen.findByText(
+        "Acepto los términos y condiciones de deCampoCréditos"
+      )
     ).toBeTruthy();
-    expect(screen.getByText("Paso 3 de 3")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Enviar mi alta" })).toBeTruthy();
   });
 
@@ -289,8 +303,10 @@ describe("alta de persona física", () => {
       AltaContainer,
       sesionCon([{ sujetoId: "1", estado: "en_progreso" }])
     );
-    await screen.findByText("Ocupación");
-    expect(screen.getByText("Paso 2 de 3")).toBeTruthy();
+    await screen.findByText("Elegí tu ocupación");
+    expect(screen.getAllByText("Información personal").length).toBeGreaterThan(
+      0
+    );
     expect(screen.queryByText("Documentación obligatoria")).toBeNull();
   });
 });
@@ -305,8 +321,8 @@ describe("alta de persona jurídica", () => {
       AltaContainer,
       sesionCon([{ sujetoId: "1", estado: "en_progreso" }])
     );
-    expect(await screen.findByText("Tipo societario")).toBeTruthy();
-    expect(screen.getByText("Paso 2 de 4")).toBeTruthy();
+    expect(await screen.findByText("La sociedad es:")).toBeTruthy();
+    expect(screen.getByText("Sociedad de Hecho (SH)")).toBeTruthy();
   });
 
   it("pide la documentación del tipo societario elegido y la sube", async () => {
@@ -323,7 +339,6 @@ describe("alta de persona jurídica", () => {
     );
 
     expect(await screen.findByText("Documentación obligatoria")).toBeTruthy();
-    expect(screen.getByText("Paso 3 de 4")).toBeTruthy();
     expect(
       get.mock.calls.some(([, c]) => c?.params?.tipo_societario === "SOCH")
     ).toBe(true);
@@ -339,7 +354,7 @@ describe("alta de persona jurídica", () => {
 
     ["Contrato Social Privado", "Estados Contables", "DNI de Socios"].forEach(
       (label, i) => {
-        fireEvent.change(screen.getByLabelText(label), {
+        fireEvent.change(screen.getByLabelText(`${label} *`), {
           target: { files: [new File(["x"], `doc-${i}.pdf`)] },
         });
       }
@@ -408,5 +423,281 @@ describe("estado del alta", () => {
     );
     expect(await screen.findByText(/Tu alta fue rechazada/)).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Continuar" })).toBeNull();
+  });
+});
+
+describe("volver atrás en el alta", () => {
+  it("desde el paso 1 se vuelve al paso 0 con lo elegido puesto", async () => {
+    responder({
+      "steps:alta_cvu_pf:0": CAMPOS_STEP_0,
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Elegí tu ocupación");
+
+    fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+
+    expect(await screen.findByText("El titular es:")).toBeTruthy();
+    expect(screen.getByText("Persona Humana")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Continuar" }).disabled).toBe(
+      false
+    );
+  });
+
+  it("el primer paso no ofrece volver", async () => {
+    responder({
+      "steps:alta_cvu:0": CAMPOS_STEP_0,
+      draft: draft([], {}),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("El titular es:");
+    expect(screen.queryByRole("button", { name: "Volver" })).toBeNull();
+  });
+
+  it("volver al paso 0 y elegir la otra condición rehace el alta", async () => {
+    responder({
+      "steps:alta_cvu_pf:0": CAMPOS_STEP_0,
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      "steps:alta_cvu_pj:1": CAMPOS_STEP_1_PJ,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    const store = renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Elegí tu ocupación");
+
+    fireEvent.click(screen.getByRole("button", { name: "Volver" }));
+    await screen.findByText("El titular es:");
+    fireEvent.click(screen.getByText("Persona Jurídica"));
+
+    post.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() =>
+      expect(store.getState().alta.condicionLegal).toBe("PJ")
+    );
+    expect(post.mock.calls[0][1]).toEqual({
+      tipo_flujo: "ALTA_CVU",
+      step: "step_0",
+      value: { condicion_legal: "PJ" },
+    });
+    expect(await screen.findByText("La sociedad es:")).toBeTruthy();
+  });
+});
+
+describe("las regulaciones del paso 1 de una física", () => {
+  const enElPaso1 = () => {
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    return renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+  };
+
+  it("marcar sujeto obligado pide confirmar antes de darlo por cierto", async () => {
+    enElPaso1();
+    await screen.findByText("Elegí tu ocupación");
+
+    fireEvent.click(screen.getByText("Sujeto obligado"));
+
+    expect(
+      await screen.findByText(
+        "¿Sos una persona que debe informar operaciones sospechosas de lavado de activos o financiamiento del terrorismo?"
+      )
+    ).toBeTruthy();
+  });
+
+  it("decir que no deja la regulación sin marcar", async () => {
+    enElPaso1();
+    await screen.findByText("Elegí tu ocupación");
+
+    fireEvent.click(screen.getByText("Sujeto obligado"));
+    fireEvent.click(await screen.findByRole("button", { name: "No, no soy" }));
+
+    expect(
+      screen
+        .getByRole("button", { name: /Sujeto obligado/ })
+        .getAttribute("aria-pressed")
+    ).toBe("false");
+  });
+
+  it("confirmar la marca y mandarla como los dos toggles del back", async () => {
+    enElPaso1();
+    await screen.findByText("Elegí tu ocupación");
+
+    fireEvent.click(screen.getByText("Persona Expuesta Políticamente"));
+    fireEvent.click(await screen.findByRole("button", { name: "Sí, soy" }));
+
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][1].data).toMatchObject({
+      sujeto_obligado: false,
+      persona_expuesta_politicamente: true,
+    });
+  });
+
+  it("'ninguna de las dos' no pide confirmación y manda los dos en false", async () => {
+    enElPaso1();
+    await screen.findByText("Elegí tu ocupación");
+
+    fireEvent.click(screen.getByText("Ninguna de las dos anteriores"));
+
+    expect(screen.queryByRole("button", { name: "Sí, soy" })).toBeNull();
+
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][1].data).toMatchObject({
+      sujeto_obligado: false,
+      persona_expuesta_politicamente: false,
+    });
+  });
+});
+
+describe("omitir un documento de la sociedad", () => {
+  it("se omite con un motivo y el paso se puede enviar igual", async () => {
+    responder({
+      "steps:alta_cvu_pj:2": CAMPOS_STEP_2_SOCH,
+      draft: draft(["step_0", "step_1"], {
+        step_0: { condicion_legal: "PJ" },
+        step_1: { tipo_societario: "SOCH" },
+      }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: "1", estado: "en_progreso" }])
+    );
+    await screen.findByText("Documentación obligatoria");
+
+    ["Contrato Social Privado", "Estados Contables"].forEach((label, i) => {
+      fireEvent.change(screen.getByLabelText(`${label} *`), {
+        target: { files: [new File(["x"], `doc-${i}.pdf`)] },
+      });
+    });
+
+    const omitir = screen.getAllByText("Omitir documento");
+    fireEvent.click(omitir[omitir.length - 1]);
+
+    fireEvent.change(
+      await screen.findByPlaceholderText("Ingresá el motivo acá..."),
+      { target: { value: "los socios están sacando el DNI nuevo" } }
+    );
+    fireEvent.click(screen.getByRole("button", { name: "Omitir documento" }));
+
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1", "step_2"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    const cuerpo = put.mock.calls[0][1];
+    expect(JSON.parse(cuerpo.get("omitidos"))).toEqual({
+      dni_socios: { motivo: "los socios están sacando el DNI nuevo" },
+    });
+    expect(cuerpo.get("dni_socios")).toBeNull();
+    expect(cuerpo.get("contrato_social_privado")).toBeTruthy();
+  });
+});
+
+describe("la validación de identidad de una física", () => {
+  const draftConInfoPersonal = (extra = {}) => ({
+    "steps:alta_cvu_pf:2": {},
+    "steps:alta_cvu_pf:3": CAMPOS_STEP_FINAL,
+    draft: draft(["step_0", "step_1"], { step_0: { condicion_legal: "PF" } }),
+    ...extra,
+  });
+
+  const abrirAlta = () =>
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+
+  it("después de la información personal pide validar la identidad", async () => {
+    responder(draftConInfoPersonal());
+    abrirAlta();
+    expect(
+      await screen.findByRole("button", { name: "Validar identidad" })
+    ).toBeTruthy();
+    expect(
+      screen.getAllByText("Validación de identidad").length
+    ).toBeGreaterThan(0);
+  });
+
+  it("arranca la validación en 4i solo cuando la persona la pide", async () => {
+    responder(draftConInfoPersonal());
+    post.mockResolvedValueOnce({
+      data: { validacion_id: 7, url_4i: URL_DE_4I },
+    });
+    abrirAlta();
+    const boton = await screen.findByRole("button", {
+      name: "Validar identidad",
+    });
+    expect(post).not.toHaveBeenCalled();
+    fireEvent.click(boton);
+    await waitFor(() => expect(irA).toHaveBeenCalledWith(URL_DE_4I));
+    expect(post).toHaveBeenCalledWith("/v1/identidad/validar", {});
+  });
+
+  it("con la identidad ya validada el alta sigue en los términos", async () => {
+    responder(draftConInfoPersonal({ identidad: { validada: true } }));
+    abrirAlta();
+    expect(
+      await screen.findByText(
+        "Acepto los términos y condiciones de deCampoCréditos"
+      )
+    ).toBeTruthy();
+  });
+
+  it("al volver de 4i con un error lo cuenta y deja reintentar", async () => {
+    queryActual.mockReturnValue("?resultado=error&grupo=PERMISO_CAMARA");
+    responder(draftConInfoPersonal());
+    abrirAlta();
+    expect(await screen.findByText("Permisos de cámara")).toBeTruthy();
+    expect(
+      screen.getByRole("button", { name: "Validar identidad" })
+    ).toBeTruthy();
+  });
+
+  it("una validación que quedó en revisión no encierra a la persona", async () => {
+    queryActual.mockReturnValue("?resultado=review_needed");
+    responder(draftConInfoPersonal());
+    abrirAlta();
+    expect(await screen.findByText("Validación en revisión")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(
+      await screen.findByText(
+        "Acepto los términos y condiciones de deCampoCréditos"
+      )
+    ).toBeTruthy();
+  });
+
+  it("el paso de identidad no manda nada al draft", async () => {
+    responder(draftConInfoPersonal({ identidad: { validada: true } }));
+    abrirAlta();
+    await screen.findByText(
+      "Acepto los términos y condiciones de deCampoCréditos"
+    );
+    expect(put).not.toHaveBeenCalled();
   });
 });

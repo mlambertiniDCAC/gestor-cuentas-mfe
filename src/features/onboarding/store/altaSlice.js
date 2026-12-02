@@ -6,7 +6,7 @@ import {
   guardarPaso,
   iniciarAlta,
 } from "./altaActions";
-import { siguientePaso, STEP } from "../lib/flujos";
+import { CONDICION_LEGAL, pasosDe, siguientePaso, STEP } from "../lib/flujos";
 
 const initialState = {
   draftStatus: "idle",
@@ -14,6 +14,7 @@ const initialState = {
   condicionLegal: null,
   tipoSocietario: null,
   completados: [],
+  pasoElegido: null,
   formValues: {},
   campos: {},
   camposStatus: "idle",
@@ -35,7 +36,12 @@ const leerDraft = (state, draft) => {
 const altaSlice = createSlice({
   name: "alta",
   initialState,
-  reducers: {},
+  reducers: {
+    irAPaso: (state, action) => {
+      state.pasoElegido = action.payload;
+      state.guardadoError = null;
+    },
+  },
   extraReducers: (builder) => {
     builder
       .addCase(fetchDraft.pending, (state) => {
@@ -70,6 +76,12 @@ const altaSlice = createSlice({
       })
       .addCase(iniciarAlta.fulfilled, (state, action) => {
         state.guardadoStatus = "idle";
+        state.pasoElegido = null;
+        if (action.payload.condicionLegal !== state.condicionLegal) {
+          state.campos = {};
+          state.formValues = {};
+          state.tipoSocietario = null;
+        }
         state.condicionLegal = action.payload.condicionLegal;
         state.completados = action.payload.progreso?.completed_steps ?? [
           STEP.CERO,
@@ -85,6 +97,7 @@ const altaSlice = createSlice({
       })
       .addCase(guardarPaso.fulfilled, (state, action) => {
         state.guardadoStatus = "idle";
+        state.pasoElegido = null;
         state.completados = action.payload.progreso?.completed_steps ?? [
           ...state.completados,
           action.payload.step,
@@ -101,7 +114,26 @@ const altaSlice = createSlice({
   },
 });
 
-export const selectPasoActual = (state) =>
-  siguientePaso(state.alta.condicionLegal, state.alta.completados);
+export const { irAPaso } = altaSlice.actions;
+
+const completadosDe = (state) => {
+  const { condicionLegal, completados } = state.alta;
+  const identidadAlDia =
+    condicionLegal === CONDICION_LEGAL.PF && state.identidad?.validada;
+  return identidadAlDia ? [...completados, STEP.DOS] : completados;
+};
+
+export const selectPasoActual = (state) => {
+  const { condicionLegal, pasoElegido } = state.alta;
+  if (pasoElegido && pasosDe(condicionLegal).includes(pasoElegido))
+    return pasoElegido;
+  return siguientePaso(condicionLegal, completadosDe(state));
+};
+
+export const selectPasoAnterior = (state) => {
+  const pasos = pasosDe(state.alta.condicionLegal);
+  const indice = pasos.indexOf(selectPasoActual(state));
+  return indice > 0 ? pasos[indice - 1] : null;
+};
 
 export default altaSlice.reducer;
