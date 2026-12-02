@@ -134,6 +134,10 @@ const responder = (mapa) => {
       return Promise.resolve({ data: { data: mapa[clave] ?? {} } });
     }
     if (url.includes("/drafts")) {
+      if (!config?.params?.form_type)
+        return Promise.reject({
+          response: { status: 400, data: { message: "form_type is required" } },
+        });
       return Promise.resolve(mapa.draft ?? draft([], {}));
     }
     if (url === "/v1/onboarding/compliance") {
@@ -571,6 +575,38 @@ describe("las regulaciones del paso 1 de una física", () => {
       sujeto_obligado: false,
       persona_expuesta_politicamente: false,
     });
+  });
+});
+
+describe("guardar un paso del alta", () => {
+  it("después de la información personal el alta sigue y no vuelve a la condición legal", async () => {
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Elegí tu ocupación");
+    fireEvent.click(screen.getByText("Ninguna de las dos anteriores"));
+
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    responder({
+      "steps:alta_cvu_pf:2": {},
+      draft: draft(["step_0", "step_1"], {
+        step_0: { condicion_legal: "PF" },
+        step_1: { ocupacion: "" },
+      }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Validar identidad" })
+    ).toBeTruthy();
+    expect(screen.queryByText("Condición legal del titular")).toBeNull();
   });
 });
 

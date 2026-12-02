@@ -39,16 +39,31 @@ mensaje propio en vez del genérico.
 
 ## Los pasos del draft
 
-Dos contratos distintos, y es fácil confundirlos:
+Tres contratos distintos, y es fácil confundirlos:
 
-| Llamada | Cuerpo |
+| Llamada | Cuerpo o query |
 |---|---|
 | `POST /v1/onboarding/compliance/:sujetoId/draft` (step_0) | `{ tipo_flujo: "ALTA_CVU", step: "step_0", value: { condicion_legal } }` |
 | `PUT /v1/onboarding/compliance/:sujetoId/draft` (el resto) | `{ flujo: "ALTA_CVU_PF" \| "ALTA_CVU_PJ", step, data }` |
+| `GET /v1/onboarding/compliance/:sujetoId/drafts` (leer el progreso) | `?form_type=ALTA_CVU` |
 
 `value` en el POST, `data` en el PUT. Los dos los fija `ms-compliance`
 (`ProcessComplianceDto` y `UpdateDraftStepDto`), que valida con `forbidNonWhitelisted`: un
 campo de más es 400.
+
+**El `form_type` del GET es obligatorio.** El gateway pasa la query tal cual y en
+`ms-compliance` la recibe un `ParseEnumPipe(DraftFormTypeQuery)` sin default
+(`onboarding/action/controllers/onboarding-compliance.controller.ts`): sin el parámetro la
+respuesta es 400, no un draft vacío. El MFE manda el valor genérico `ALTA_CVU`, que resuelve
+el draft activo de cualquiera de las dos condiciones legales
+(`findActiveCvuBySujetoVerificadoId`) — el front no puede mandar `ALTA_CVU_PF` o `_PJ` porque
+la condición legal justamente sale de lo que devuelve esta llamada.
+
+Que falte ese parámetro no se ve como un error: `fetchDraft` guarda el mensaje en
+`draftError`, que la pantalla no muestra. Lo que se ve es que el alta retrocede, porque el
+paso actual se calcula con `completed_steps`. Por eso el rechazo del `fetchDraft` **solo
+vacía `completados` cuando el back contesta 404** ("todavía no hay draft"): con cualquier
+otro error el progreso se mantiene y el alta no vuelve al step_0.
 
 | Paso | Persona física | Persona jurídica |
 |---|---|---|
