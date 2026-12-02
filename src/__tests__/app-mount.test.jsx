@@ -42,19 +42,19 @@ describe("App mount", () => {
   it("muestra la landing sin sesión, no el login", () => {
     renderWith(undefined);
     expect(screen.getByText("Tu plata, en tu cuenta")).toBeTruthy();
-    expect(screen.queryByLabelText("Contraseña")).toBeNull();
+    expect(screen.queryByPlaceholderText("Tu contraseña")).toBeNull();
   });
 
   it("desde la landing se entra al login", () => {
     renderWith(undefined);
     fireEvent.click(screen.getByRole("button", { name: "Ya tengo cuenta" }));
-    expect(screen.getByLabelText("Contraseña")).toBeTruthy();
+    expect(screen.getByPlaceholderText("Tu contraseña")).toBeTruthy();
   });
 
   it("desde la landing se entra al registro", () => {
     renderWith(undefined);
     fireEvent.click(screen.getAllByRole("button", { name: "Registrarme" })[0]);
-    expect(screen.getByLabelText("CUIT o CUIL")).toBeTruthy();
+    expect(screen.getByPlaceholderText("20-12345678-9")).toBeTruthy();
   });
 
   it("muestra el aviso de alta cuando ningún sujeto está aceptado", () => {

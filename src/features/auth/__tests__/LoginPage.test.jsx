@@ -32,10 +32,10 @@ describe("LoginPage", () => {
   it("logs in with mail and password", async () => {
     post.mockResolvedValueOnce({ data: { token: "tok" } });
     const store = renderPage();
-    fireEvent.change(screen.getByLabelText("Mail"), {
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
       target: { value: "a@b.com" },
     });
-    fireEvent.change(screen.getByLabelText("Contraseña"), {
+    fireEvent.change(screen.getByPlaceholderText("Tu contraseña"), {
       target: { value: "secreta" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
@@ -51,10 +51,10 @@ describe("LoginPage", () => {
       },
     });
     const store = renderPage();
-    fireEvent.change(screen.getByLabelText("Mail"), {
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
       target: { value: "nuevo@b.com" },
     });
-    fireEvent.change(screen.getByLabelText("Contraseña"), {
+    fireEvent.change(screen.getByPlaceholderText("Tu contraseña"), {
       target: { value: "secreta" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
@@ -77,10 +77,10 @@ describe("LoginPage", () => {
       },
     });
     renderPage();
-    fireEvent.change(screen.getByLabelText("Mail"), {
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
       target: { value: "a@b.com" },
     });
-    fireEvent.change(screen.getByLabelText("Contraseña"), {
+    fireEvent.change(screen.getByPlaceholderText("Tu contraseña"), {
       target: { value: "x" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
@@ -97,10 +97,10 @@ describe("LoginPage", () => {
       response: { status: 401, data: { message: "credenciales inválidas" } },
     });
     renderPage();
-    fireEvent.change(screen.getByLabelText("Mail"), {
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
       target: { value: "a@b.com" },
     });
-    fireEvent.change(screen.getByLabelText("Contraseña"), {
+    fireEvent.change(screen.getByPlaceholderText("Tu contraseña"), {
       target: { value: "x" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));

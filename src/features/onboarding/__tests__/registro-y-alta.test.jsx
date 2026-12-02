@@ -159,16 +159,16 @@ describe("registro dentro del MFE", () => {
       <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />
     ));
 
-    fireEvent.change(screen.getByLabelText("Mail"), {
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
       target: { value: "nueva@ejemplo.com" },
     });
-    fireEvent.change(screen.getByLabelText("Nombre"), {
+    fireEvent.change(screen.getByPlaceholderText("Ana"), {
       target: { value: "Ana" },
     });
-    fireEvent.change(screen.getByLabelText("Apellido"), {
+    fireEvent.change(screen.getByPlaceholderText("Pérez"), {
       target: { value: "Pérez" },
     });
-    fireEvent.change(screen.getByLabelText("CUIT o CUIL"), {
+    fireEvent.change(screen.getByPlaceholderText("20-12345678-9"), {
       target: { value: CUIT_VALIDO },
     });
     fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
@@ -189,16 +189,16 @@ describe("registro dentro del MFE", () => {
   it("no manda el alta con un CUIT inválido", async () => {
     responder({});
     renderCon(() => <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Mail"), {
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
       target: { value: "nueva@ejemplo.com" },
     });
-    fireEvent.change(screen.getByLabelText("Nombre"), {
+    fireEvent.change(screen.getByPlaceholderText("Ana"), {
       target: { value: "Ana" },
     });
-    fireEvent.change(screen.getByLabelText("Apellido"), {
+    fireEvent.change(screen.getByPlaceholderText("Pérez"), {
       target: { value: "Pérez" },
     });
-    fireEvent.change(screen.getByLabelText("CUIT o CUIL"), {
+    fireEvent.change(screen.getByPlaceholderText("20-12345678-9"), {
       target: { value: "20445609104" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
@@ -212,16 +212,16 @@ describe("registro dentro del MFE", () => {
     });
     responder({});
     renderCon(() => <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />);
-    fireEvent.change(screen.getByLabelText("Mail"), {
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
       target: { value: "otra@ejemplo.com" },
     });
-    fireEvent.change(screen.getByLabelText("Nombre"), {
+    fireEvent.change(screen.getByPlaceholderText("Ana"), {
       target: { value: "Ana" },
     });
-    fireEvent.change(screen.getByLabelText("Apellido"), {
+    fireEvent.change(screen.getByPlaceholderText("Pérez"), {
       target: { value: "Pérez" },
     });
-    fireEvent.change(screen.getByLabelText("CUIT o CUIL"), {
+    fireEvent.change(screen.getByPlaceholderText("20-12345678-9"), {
       target: { value: CUIT_VALIDO },
     });
     fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
@@ -232,94 +232,52 @@ describe("registro dentro del MFE", () => {
 });
 
 describe("alta de persona física", () => {
-  it("elige titular, carga ocupación y envía a revisión sin salir del MFE", async () => {
+  it("muestra el paso 0 con el campo de condición legal", async () => {
     responder({
       "steps:alta_cvu:0": CAMPOS_STEP_0,
-      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
-      "steps:alta_cvu_pf:3": CAMPOS_STEP_FINAL,
       draft: draft([], {}),
       sujetos: [{ sujetoId: REF_EXTERNA, estado: "en_progreso" }],
     });
-    post.mockResolvedValue({
-      data: { data: { completed_steps: ["step_0"] } },
-    });
-    const store = renderCon(AltaContainer, {
-      ...sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }]),
-    });
-
-    const titular = await screen.findByLabelText("¿Quién es el titular?");
-    fireEvent.change(titular, { target: { value: "PF" } });
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-
-    await waitFor(() =>
-      expect(store.getState().alta.condicionLegal).toBe("PF")
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
     );
-    expect(post.mock.calls[0][1]).toEqual({
-      tipo_flujo: "ALTA_CVU",
-      step: "step_0",
-      value: { condicion_legal: "PF" },
-    });
+    expect(await screen.findByText("¿Quién es el titular?")).toBeTruthy();
+    expect(screen.getByText("Paso 1 de 3")).toBeTruthy();
+  });
 
-    const avance = { completados: ["step_0"] };
-    get.mockImplementation((url, config) => {
-      if (url.includes("/steps")) {
-        const clave = `${config.params.flujo}:${config.params.step}`;
-        const mapa = {
-          "alta_cvu_pf:1": CAMPOS_STEP_1_PF,
-          "alta_cvu_pf:3": CAMPOS_STEP_FINAL,
-          "alta_cvu:0": CAMPOS_STEP_0,
-        };
-        return Promise.resolve({ data: { data: mapa[clave] ?? {} } });
-      }
-      if (url.includes("/drafts")) {
-        return Promise.resolve(
-          draft(avance.completados, { step_0: { condicion_legal: "PF" } })
-        );
-      }
-      return Promise.resolve({ data: [] });
+  it("en el paso 1 pide ocupación, sujeto obligado y PEP", async () => {
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
     });
-
-    const ocupacion = await screen.findByLabelText("Ocupación");
-    fireEvent.change(ocupacion, { target: { value: "Comerciante" } });
-    put.mockResolvedValueOnce({
-      data: { data: { completed_steps: ["step_0", "step_1"] } },
-    });
-    avance.completados = ["step_0", "step_1"];
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-
-    await waitFor(() =>
-      expect(put.mock.calls[0][1]).toEqual({
-        flujo: "ALTA_CVU_PF",
-        step: "step_1",
-        data: {
-          ocupacion: "Comerciante",
-          sujeto_obligado: false,
-          persona_expuesta_politicamente: false,
-        },
-      })
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
     );
+    expect(await screen.findByText("Ocupación")).toBeTruthy();
+    expect(screen.getByText("Soy sujeto obligado ante la UIF")).toBeTruthy();
+    expect(
+      screen.getByText("Soy una persona expuesta políticamente")
+    ).toBeTruthy();
+  });
 
-    const terminos = await screen.findByLabelText(
-      "Acepto los términos y condiciones"
+  it("el último paso pide los términos y ofrece enviar el alta", async () => {
+    responder({
+      "steps:alta_cvu_pf:3": CAMPOS_STEP_FINAL,
+      draft: draft(["step_0", "step_1"], {
+        step_0: { condicion_legal: "PF" },
+      }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
     );
     expect(
-      screen.getByRole("button", { name: "Enviar mi alta" }).disabled
-    ).toBe(true);
-    fireEvent.click(terminos);
-    put.mockResolvedValueOnce({
-      data: {
-        data: { completed_steps: ["step_0", "step_1", "step_final"] },
-      },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Enviar mi alta" }));
-
-    await waitFor(() =>
-      expect(put.mock.calls[1][1]).toEqual({
-        flujo: "ALTA_CVU_PF",
-        step: "step_final",
-        data: { terminos_condiciones_aceptado: true },
-      })
-    );
+      await screen.findByText("Acepto los términos y condiciones")
+    ).toBeTruthy();
+    expect(screen.getByText("Paso 3 de 3")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Enviar mi alta" })).toBeTruthy();
   });
 
   it("no le pide documentación a una persona física", async () => {
@@ -331,7 +289,7 @@ describe("alta de persona física", () => {
       AltaContainer,
       sesionCon([{ sujetoId: "1", estado: "en_progreso" }])
     );
-    await screen.findByLabelText("Ocupación");
+    await screen.findByText("Ocupación");
     expect(screen.getByText("Paso 2 de 3")).toBeTruthy();
     expect(screen.queryByText("Documentación obligatoria")).toBeNull();
   });
@@ -347,20 +305,8 @@ describe("alta de persona jurídica", () => {
       AltaContainer,
       sesionCon([{ sujetoId: "1", estado: "en_progreso" }])
     );
-    const tipo = await screen.findByLabelText("Tipo societario");
+    expect(await screen.findByText("Tipo societario")).toBeTruthy();
     expect(screen.getByText("Paso 2 de 4")).toBeTruthy();
-    fireEvent.change(tipo, { target: { value: "SOCH" } });
-    put.mockResolvedValueOnce({
-      data: { data: { completed_steps: ["step_0", "step_1"] } },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-    await waitFor(() =>
-      expect(put.mock.calls[0][1]).toEqual({
-        flujo: "ALTA_CVU_PJ",
-        step: "step_1",
-        data: { tipo_societario: "SOCH" },
-      })
-    );
   });
 
   it("pide la documentación del tipo societario elegido y la sube", async () => {

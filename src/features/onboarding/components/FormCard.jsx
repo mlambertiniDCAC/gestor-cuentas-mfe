@@ -1,12 +1,20 @@
 import styled from "styled-components";
 import { hasta } from "src/assets/breakpoints";
 
+/**
+ * Pantalla de un formulario suelto (ingreso, registro, pasos del alta), con la
+ * forma que dcp-frontend le da al login: la página en neutral[100] y la card
+ * blanca centrada, sin borde ni sombra (`features/auth/layout/LoginLayout.jsx`
+ * y `features/auth/pages/Login.jsx`).
+ */
 export const Wrapper = styled.div`
   display: flex;
-  min-height: 80vh;
+  min-height: 100vh;
+  width: 100%;
   align-items: center;
   justify-content: center;
   padding: 24px;
+  background-color: ${({ theme }) => theme.colors.neutral[100]};
 
   ${hasta("mobile")} {
     align-items: flex-start;
@@ -17,40 +25,29 @@ export const Wrapper = styled.div`
 export const Card = styled.form`
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 24px;
   width: 100%;
-  max-width: 420px;
-  padding: 32px;
+  max-width: 400px;
+  padding: 40px;
+  border-radius: 12px;
+  background-color: ${({ theme }) => theme.colors.neutral[0]};
 
   ${hasta("mobile")} {
-    padding: 24px 20px;
+    padding: 28px 20px;
   }
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.neutral[0]};
-  border: 1px solid ${({ theme }) => theme.colors.neutral[200]};
+`;
 
-  input[type="text"],
-  input[type="email"],
-  input[type="password"],
-  select {
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 6px;
-    border: 1px solid ${({ theme }) => theme.colors.neutral[300]};
-    background: ${({ theme }) => theme.colors.neutral[0]};
-    color: ${({ theme }) => theme.colors.neutral[800]};
-    width: 100%;
-  }
-
-  input[type="file"] {
-    color: ${({ theme }) => theme.colors.neutral[700]};
-  }
+/** Los campos de un formulario, con el gap 20 que usa dcp en su Form. */
+export const Campos = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
 `;
 
 export const Field = styled.label`
   display: flex;
   flex-direction: column;
-  gap: 4px;
+  gap: 8px;
 `;
 
 export const CheckField = styled.label`
