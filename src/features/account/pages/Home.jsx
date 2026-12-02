@@ -14,7 +14,7 @@ import AccountDetailsFlow from "../components/AccountDetailsFlow";
 import PaymentModal from "src/features/payments/components/PaymentModal/PaymentModal";
 import { fetchMovements } from "src/features/payments/store/paymentsActions";
 import { selectSplitMovements } from "src/features/payments/store/paymentsSlice";
-import UltimosMovimientos from "../components/UltimosMovimientos";
+import MiActividad from "../components/MiActividad";
 
 const Column = styled.div`
   display: flex;
@@ -85,7 +85,7 @@ const Home = () => {
         onPay={() => setPayOpen(true)}
         onGoToPayments={() => navigate("/pagos")}
       />
-      <UltimosMovimientos
+      <MiActividad
         movimientos={history}
         cargando={
           movimientosStatus === "idle" || movimientosStatus === "loading"
