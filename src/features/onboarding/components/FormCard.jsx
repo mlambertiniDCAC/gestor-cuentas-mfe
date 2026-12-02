@@ -9,6 +9,7 @@ export const Wrapper = styled.div`
 `;
 
 export const Card = styled.form`
+  color-scheme: light;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -21,12 +22,19 @@ export const Card = styled.form`
 
   input[type="text"],
   input[type="email"],
+  input[type="password"],
   select {
     height: 40px;
     padding: 0 12px;
     border-radius: 6px;
     border: 1px solid ${({ theme }) => theme.colors.neutral[300]};
+    background: ${({ theme }) => theme.colors.neutral[0]};
+    color: ${({ theme }) => theme.colors.neutral[800]};
     width: 100%;
+  }
+
+  input[type="file"] {
+    color: ${({ theme }) => theme.colors.neutral[700]};
   }
 `;
 

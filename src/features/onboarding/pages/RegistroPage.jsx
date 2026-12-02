@@ -5,6 +5,7 @@ import * as Yup from "yup";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import { InfoMessage } from "src/components/common/InfoMessage";
+import Marca from "src/components/Marca";
 import { registrar } from "../store/onboardingActions";
 import { esCuitValido, refExternaDeCuit } from "../lib/refExterna";
 import {
@@ -62,7 +63,10 @@ const RegistroPage = ({ onVolver }) => {
           handleSubmit,
         }) => (
           <Card onSubmit={handleSubmit} noValidate>
-            <Typography variant="h3">Creá tu cuenta</Typography>
+            <Marca />
+            <Typography variant="h5" fontWeight="bold">
+              Creá tu cuenta
+            </Typography>
             <Typography variant="small">
               Con estos datos abrimos tu alta. Después vas a poder cargar el
               resto y validar tu identidad.

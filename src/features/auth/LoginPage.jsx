@@ -6,6 +6,7 @@ import * as Yup from "yup";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import { InfoMessage } from "src/components/common/InfoMessage";
+import Marca from "src/components/Marca";
 import { login } from "./authSlice";
 
 const Wrapper = styled.div`
@@ -16,6 +17,7 @@ const Wrapper = styled.div`
 `;
 
 const Card = styled.form`
+  color-scheme: light;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -30,6 +32,8 @@ const Card = styled.form`
     padding: 0 12px;
     border-radius: 6px;
     border: 1px solid ${({ theme }) => theme.colors.neutral[300]};
+    background: ${({ theme }) => theme.colors.neutral[0]};
+    color: ${({ theme }) => theme.colors.neutral[800]};
   }
 `;
 
@@ -66,7 +70,10 @@ const LoginPage = ({ onRegistrar }) => {
           handleSubmit,
         }) => (
           <Card onSubmit={handleSubmit} noValidate>
-            <Typography variant="h3">Mi cuenta CVU</Typography>
+            <Marca />
+            <Typography variant="h5" fontWeight="bold">
+              Ingresá a tu cuenta
+            </Typography>
             <Field>
               <Typography variant="small">Mail</Typography>
               <input

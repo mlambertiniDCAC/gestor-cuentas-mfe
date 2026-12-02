@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
@@ -39,9 +39,26 @@ const sesion = (sujetos) => ({
 });
 
 describe("App mount", () => {
-  it("muestra el login sin sesión", () => {
+  it("muestra la landing sin sesión, no el login", () => {
     renderWith(undefined);
+    expect(
+      screen.getByText("El dinero de tus créditos, en una cuenta tuya")
+    ).toBeTruthy();
+    expect(screen.queryByLabelText("Contraseña")).toBeNull();
+  });
+
+  it("desde la landing se entra al login", () => {
+    renderWith(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Ya tengo cuenta" }));
     expect(screen.getByLabelText("Contraseña")).toBeTruthy();
+  });
+
+  it("desde la landing se entra al registro", () => {
+    renderWith(undefined);
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Crear mi cuenta" })[0]
+    );
+    expect(screen.getByLabelText("CUIT o CUIL")).toBeTruthy();
   });
 
   it("muestra el aviso de alta cuando ningún sujeto está aceptado", () => {

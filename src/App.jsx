@@ -10,6 +10,7 @@ import { InfoMessage } from "./components/common/InfoMessage";
 import { Button } from "./components/Button";
 import LoginPage from "./features/auth/LoginPage";
 import RegistroPage from "./features/onboarding/pages/RegistroPage";
+import LandingPage from "./features/landing/pages/LandingPage";
 import AltaContainer from "./features/onboarding/pages/AltaContainer";
 import SesionSinPromoverPage from "./features/onboarding/pages/SesionSinPromoverPage";
 import Home from "./features/account/pages/Home";
@@ -89,24 +90,35 @@ const SesionContent = () => {
   return <AuthenticatedApp />;
 };
 
+const SinSesion = () => {
+  const [vista, setVista] = useState("landing");
+
+  if (vista === "registro") {
+    return <RegistroPage onVolver={() => setVista("login")} />;
+  }
+  if (vista === "login") {
+    return <LoginPage onRegistrar={() => setVista("registro")} />;
+  }
+  return (
+    <LandingPage
+      onIngresar={() => setVista("login")}
+      onRegistrarme={() => setVista("registro")}
+    />
+  );
+};
+
 const App = () => {
   const token = useSelector((state) => state.auth.token);
-  const [registrando, setRegistrando] = useState(false);
 
   useEffect(() => {
     ensureFonts();
   }, []);
 
-  let content = <SesionContent />;
-  if (!token) {
-    content = registrando ? (
-      <RegistroPage onVolver={() => setRegistrando(false)} />
-    ) : (
-      <LoginPage onRegistrar={() => setRegistrando(true)} />
-    );
-  }
-
-  return <ThemeProvider theme={lightTheme}>{content}</ThemeProvider>;
+  return (
+    <ThemeProvider theme={lightTheme}>
+      {token ? <SesionContent /> : <SinSesion />}
+    </ThemeProvider>
+  );
 };
 
 export default App;
