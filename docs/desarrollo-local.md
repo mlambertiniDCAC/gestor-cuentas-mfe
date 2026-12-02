@@ -18,6 +18,19 @@ habla solo con el 5176, así que no hay cruce de origen y no hay CORS.
 Por eso `.env.development` tiene `APIGW_PSP_URL` **vacío**: con base vacía axios pide
 rutas relativas y caen en el proxy. El destino se cambia con `APIGW_PSP_PROXY`.
 
+## Apuntar a stage en vez del gateway local
+
+`.env.development` deja el default en `http://localhost:8010`. Para pegarle a stage sin
+cambiar el archivo que ve todo el equipo, va en `.env.development.local`, que está
+gitignoreado:
+
+```
+APIGW_PSP_PROXY=https://gateway-psp.dcac.ar
+```
+
+Como el proxy corre en el dev server, el pedido sale desde Node y no desde el navegador:
+a stage tampoco hay que pedirle que sume el origen del 5176.
+
 La build de producción no usa nada de esto: ahí `APIGW_PSP_URL` es obligatorio y apunta
 a la URL pública del gateway.
 
