@@ -6,15 +6,28 @@ import { hasta } from "src/assets/breakpoints";
 import SaldoBloque from "./SaldoBloque";
 import AccionesRapidas from "./AccionesRapidas";
 
-const Card = styled.section`
+/**
+ * Card externa gris con la interna blanca adentro, que es el patrón del
+ * `BalanceCard` de dcp-frontend: 8px de gris alrededor, 24 de aire adentro.
+ */
+const CardExterna = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 8px;
+  width: 100%;
+  padding: 8px;
+  border-radius: 8px;
+  background-color: ${({ theme }) => theme.colors.neutral[50]};
+`;
+
+const CardInterna = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  width: 100%;
   padding: 24px;
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.neutral[0]};
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-  border: 1px solid ${({ theme }) => theme.colors.neutral[100]};
+  border-radius: 8px;
+  background-color: ${({ theme }) => theme.colors.neutral[0]};
 
   ${hasta("mobile")} {
     padding: 20px 16px;
@@ -48,16 +61,18 @@ const WalletCard = ({ account, onShowDetails, onPay, onGoToPayments }) => {
   ];
 
   return (
-    <Card>
-      <SaldoBloque
-        disponible={account.disponibleFormateado}
-        enCuenta={account.saldoFormateado}
-        oculto={hidden}
-        onAlternar={() => setHidden((prev) => !prev)}
-      />
-      <Divisor />
-      <AccionesRapidas acciones={acciones} />
-    </Card>
+    <CardExterna>
+      <CardInterna>
+        <SaldoBloque
+          disponible={account.disponibleFormateado}
+          enCuenta={account.saldoFormateado}
+          oculto={hidden}
+          onAlternar={() => setHidden((prev) => !prev)}
+        />
+        <Divisor />
+        <AccionesRapidas acciones={acciones} />
+      </CardInterna>
+    </CardExterna>
   );
 };
 
