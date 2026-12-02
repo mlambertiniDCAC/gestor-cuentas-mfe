@@ -102,6 +102,55 @@ el número 3.
 Los labels de UI los pone el back en `options[].label`. Los nombres de los campos booleanos no
 tienen label en la configuración, así que los pone el MFE en `lib/etiquetas.js`.
 
+## Los controles los elige el front, no el `input_type`
+
+El step-config manda `input_type`, pero **dcp no lo sigue al pie** en su propio alta de
+cuenta CVU (`features/activateAccountCvu/components/steps/`), y el MFE tampoco:
+
+| Campo | Lo que dice el back | Lo que se dibuja |
+|---|---|---|
+| `condicion_legal` | `switch` | `InputRadioCardGroup` (card con descripción) |
+| `tipo_societario` | `switch` | `InputRadioCardGroup` |
+| `sujeto_obligado` + `persona_expuesta_politicamente` | dos `toggle` | un `InputCheckboxCardGroup` de tres opciones |
+| `ocupacion` | `select` | `InputForm type="select"` |
+| `terminos_condiciones_aceptado` | `toggle` | `Checkbox` con label |
+| documentos del `step_2` | `file` | `InputFile` (zona de adjunto + omitir) |
+
+El reparto es: **el back define el valor, el orden y qué opciones existen; el front, el
+control y la copy**. Un `value` que el catálogo local no conoce se queda con el label del
+back, así que una opción nueva no rompe la pantalla. Todo eso vive en `lib/presentacion.js`.
+
+El `switch` segmentado no se usa en ningún paso porque tiene medidas fijas
+(`height: 42px`, `width: 105px` por opción, igual que en dcp) y las etiquetas de tipo
+societario se desbordan encima del texto de abajo.
+
+### Las dos regulaciones son una sola pregunta
+
+El back guarda `sujeto_obligado` y `persona_expuesta_politicamente` como dos booleanos
+sueltos. La pantalla pregunta una sola cosa, con tres opciones y "ninguna" excluyente, y
+`regulacionesAValores` traduce la selección a los dos booleanos. Como es una declaración de
+compliance, **no arranca contestada**: mientras el draft no tenga nada guardado el campo
+queda sin valor y el paso no se puede enviar. Marcar sujeto obligado o PEP pide confirmación
+en un modal, igual que en dcp.
+
+## Omitir un documento
+
+`InputFile` trae el "Omitir documento" de dcp: pide un motivo en un modal y no deja omitir
+sin él. El MFE lo manda en el campo `omitidos` del multipart —`{ <codigo>: { motivo } }`—,
+que el gateway convierte en `data[<codigo>] = { omitido: true, motivo }`
+(`apigateway-psp draft-step-data.util.ts`). `AltaCvuPjStep2Handler` acepta un documento sin
+archivos si viene marcado como omitido.
+
+Un documento omitido cuenta como resuelto para la validación de obligatorios del front, y el
+paso se manda como multipart aunque no haya ningún archivo, porque si no los omitidos no
+viajan.
+
+## El Timeline en vez de "Paso N de M"
+
+La posición en el alta la cuenta el `Timeline` de dcp (`components/Timeline`), con las
+etiquetas de cada paso. No se muestra en el `step_0`, igual que en el layout del alta de
+dcp, porque hasta elegir la condición legal no se sabe cuántos pasos son.
+
 ## Los documentos de persona jurídica
 
 El `step_2` se pide con `tipo_societario`, y la respuesta trae un grupo por tipo

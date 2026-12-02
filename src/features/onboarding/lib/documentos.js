@@ -7,7 +7,11 @@ export const documentosDe = (campos, tipoSocietario) => ({
   ),
 });
 
-export const faltantes = (obligatorios, archivos, cargados) =>
+/** Un documento omitido con motivo cuenta como resuelto: el back lo acepta así. */
+export const faltantes = (obligatorios, archivos, cargados, omitidos = {}) =>
   obligatorios
     .map(({ value }) => value)
-    .filter((codigo) => !archivos[codigo] && !cargados.includes(codigo));
+    .filter(
+      (codigo) =>
+        !archivos[codigo] && !cargados.includes(codigo) && !omitidos[codigo]
+    );

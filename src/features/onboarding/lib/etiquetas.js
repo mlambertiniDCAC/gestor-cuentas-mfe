@@ -1,10 +1,11 @@
 const ETIQUETA_CAMPO = {
-  condicion_legal: "¿Quién es el titular?",
-  ocupacion: "Ocupación",
+  condicion_legal: "El titular es:",
+  ocupacion: "Elegí tu ocupación",
   sujeto_obligado: "Soy sujeto obligado ante la UIF",
   persona_expuesta_politicamente: "Soy una persona expuesta políticamente",
-  tipo_societario: "Tipo societario",
-  terminos_condiciones_aceptado: "Acepto los términos y condiciones",
+  tipo_societario: "La sociedad es:",
+  terminos_condiciones_aceptado:
+    "Acepto los términos y condiciones de deCampoCréditos",
 };
 
 export const etiquetaDe = (nombre) =>

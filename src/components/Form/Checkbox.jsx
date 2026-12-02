@@ -1,6 +1,7 @@
 import styled, { useTheme } from "styled-components";
 import PropTypes from "prop-types";
 import { Typography } from "../Typography";
+import { CheckboxCheckSVG } from "src/assets/SVGLibrarie";
 
 const CheckboxContainer = styled.label`
   display: flex;
@@ -25,28 +26,44 @@ const StyledCheckbox = styled.span`
   flex-shrink: 0;
   width: 20px;
   height: 20px;
-  flex-shrink: 0;
   align-self: flex-start;
-  background: ${({ checked, theme }) =>
-    checked ? theme.colors.lightBlue[500] : "#fff"};
+  background: ${({ checked, $indeterminate, $disabled, theme }) => {
+    if ($disabled) return theme.colors.neutral[200];
+    return checked || $indeterminate
+      ? theme.colors.lightBlue[500]
+      : theme.colors.neutral[0];
+  }};
   border: 1px solid
-    ${({ checked, theme }) =>
-      checked ? theme.colors.lightBlue[500] : theme.colors.neutral[500]};
+    ${({ checked, $indeterminate, $disabled, theme }) => {
+      if ($disabled) return theme.colors.neutral[300];
+      return checked || $indeterminate
+        ? theme.colors.lightBlue[500]
+        : theme.colors.neutral[500];
+    }};
   border-radius: 4px;
   transition: all 150ms;
   position: relative;
 
-  &::after {
+  & > svg {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    opacity: ${({ checked }) => (checked ? 1 : 0)};
+    transition: opacity 0.15s ease;
+  }
+
+  &::before {
     content: "";
     position: absolute;
-    top: 2px;
-    left: 7px;
-    width: 4px;
-    height: 10px;
-    border: solid white;
-    border-width: 0 2px 2px 0;
-    transform: rotate(45deg);
-    opacity: ${({ checked }) => (checked ? 1 : 0)};
+    top: 8px;
+    left: 4px;
+    width: 10px;
+    height: 2px;
+    border-radius: 1px;
+    background: white;
+    opacity: ${({ checked, $indeterminate }) =>
+      !checked && $indeterminate ? 1 : 0};
     transition: opacity 0.15s ease;
   }
 `;
@@ -61,6 +78,7 @@ export const Checkbox = ({
   onChange,
   name,
   disabled = false,
+  indeterminate = false,
 }) => {
   const theme = useTheme();
 
@@ -73,9 +91,16 @@ export const Checkbox = ({
     <CheckboxContainer
       $isChecked={checked}
       $disabled={disabled}
+      aria-disabled={disabled}
       onClick={handleClick}
     >
-      <StyledCheckbox checked={checked} />
+      <StyledCheckbox
+        checked={checked}
+        $indeterminate={indeterminate}
+        $disabled={disabled}
+      >
+        <CheckboxCheckSVG fill={theme.colors.neutral[0]} />
+      </StyledCheckbox>
       {label && (
         <StyledTypography variant="small" color={theme.colors.neutral[500]}>
           {label}
@@ -91,4 +116,5 @@ Checkbox.propTypes = {
   onChange: PropTypes.func.isRequired,
   name: PropTypes.string.isRequired,
   disabled: PropTypes.bool,
+  indeterminate: PropTypes.bool,
 };
