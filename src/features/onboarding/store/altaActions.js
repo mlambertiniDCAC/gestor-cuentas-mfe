@@ -22,7 +22,10 @@ export const fetchStepConfig = createAsyncThunk(
           },
         }
       );
-      return { step, campos: unwrap(response) ?? {} };
+      const campos = unwrap(response);
+      const esMapa =
+        campos && typeof campos === "object" && !Array.isArray(campos);
+      return { step, campos: esMapa ? campos : {} };
     } catch (error) {
       return rejectWithValue({ message: getApiErrorMessage(error) });
     }

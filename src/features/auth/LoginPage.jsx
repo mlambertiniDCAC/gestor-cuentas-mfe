@@ -8,6 +8,7 @@ import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import { InfoMessage } from "src/components/common/InfoMessage";
 import Marca from "src/components/Marca";
+import VolverLink from "src/components/VolverLink";
 import { login } from "./authSlice";
 
 const Wrapper = styled.div`
@@ -61,7 +62,7 @@ const validationSchema = Yup.object({
   password: Yup.string().required("Ingresá tu contraseña"),
 });
 
-const LoginPage = ({ onRegistrar }) => {
+const LoginPage = ({ onRegistrar, onVolver }) => {
   const dispatch = useDispatch();
   const { status, error, needsOnboarding } = useSelector((state) => state.auth);
 
@@ -81,6 +82,7 @@ const LoginPage = ({ onRegistrar }) => {
           handleSubmit,
         }) => (
           <Card onSubmit={handleSubmit} noValidate>
+            {onVolver && <VolverLink onClick={onVolver} />}
             <Marca />
             <Typography variant="h5" fontWeight="bold">
               Ingresá a tu cuenta
@@ -146,6 +148,7 @@ const LoginPage = ({ onRegistrar }) => {
 
 LoginPage.propTypes = {
   onRegistrar: PropTypes.func.isRequired,
+  onVolver: PropTypes.func,
 };
 
 export default LoginPage;

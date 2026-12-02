@@ -9,7 +9,14 @@ import {
   OutlineWalletSVG,
   SendSVG,
 } from "src/assets/SVGLibrarie";
-import { BENEFICIOS, CIERRE, HERO, PASOS, PRODUCTO } from "../lib/contenido";
+import {
+  BENEFICIOS,
+  CIERRE,
+  HERO,
+  OTORGANTE,
+  PASOS,
+  PRODUCTO,
+} from "../lib/contenido";
 
 const Pagina = styled.div`
   min-height: 100vh;
@@ -152,22 +159,30 @@ const Intro = styled.p`
 `;
 
 const Grilla = styled.div`
-  display: grid;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: flex-start;
   gap: 40px 28px;
   width: 100%;
-  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
 
   ${hasta("mobile")} {
-    grid-template-columns: 1fr;
     gap: 32px;
   }
 `;
 
 const Item = styled.div`
   display: flex;
+  flex: 1 1 200px;
+  max-width: 280px;
   flex-direction: column;
   align-items: center;
   gap: 10px;
+
+  ${hasta("mobile")} {
+    flex-basis: 100%;
+    max-width: 320px;
+  }
 `;
 
 const Disco = styled.span`
@@ -193,7 +208,6 @@ const TituloItem = styled.h3`
 `;
 
 const TextoItem = styled.p`
-  max-width: 280px;
   margin: 0;
   color: ${({ theme }) => theme.colors.neutral[500]};
   font-size: 14px;
@@ -250,7 +264,7 @@ const LandingPage = ({ onIngresar, onRegistrarme }) => (
             Ingresar
           </Button>
           <Button
-            tone="success"
+            tone="brand"
             role="primary"
             type="button"
             onClick={onRegistrarme}
@@ -268,7 +282,7 @@ const LandingPage = ({ onIngresar, onRegistrarme }) => (
         <Bajada>{HERO.bajada}</Bajada>
         <Acciones>
           <Button
-            tone="success"
+            tone="brand"
             role="primary"
             size="large"
             type="button"
@@ -342,8 +356,8 @@ const LandingPage = ({ onIngresar, onRegistrarme }) => (
 
       <Pie>
         <Typography variant="small">
-          {PRODUCTO} — la cuenta CVU para administrar los créditos que tomás con
-          Pedro Genta.
+          {PRODUCTO} — la cuenta CVU para administrar los créditos que tomás con{" "}
+          {OTORGANTE}.
         </Typography>
       </Pie>
     </Ancho>

@@ -1,10 +1,12 @@
+export const OTORGANTE = "Pedro Genta y CIA S.A";
+
 export const PRODUCTO = "deCampoCréditos";
 
 export const HERO = {
   pregunta: "¿Tomaste un crédito?",
   remate: "Tu plata, en tu cuenta",
   bajada:
-    "Pedí tu alta, validá tu identidad y recibí una cuenta CVU propia para administrar los créditos que tomás con Pedro Genta. Sin sucursales, sin papeles y sin salir de acá.",
+    "Pedí tu alta, validá tu identidad y recibí una cuenta CVU propia para administrar los créditos que tomás con Pedro Genta y CIA S.A. Sin sucursales, sin papeles y sin salir de acá.",
 };
 
 export const BENEFICIOS = [

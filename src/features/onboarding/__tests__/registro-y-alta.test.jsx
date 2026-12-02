@@ -155,7 +155,9 @@ describe("registro dentro del MFE", () => {
     post.mockResolvedValueOnce({ data: { token: "tok-registro" } });
     responder({});
     const abrir = vi.spyOn(window, "open").mockReturnValue(null);
-    const store = renderCon(() => <RegistroPage onVolver={() => {}} />);
+    const store = renderCon(() => (
+      <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />
+    ));
 
     fireEvent.change(screen.getByLabelText("Mail"), {
       target: { value: "nueva@ejemplo.com" },
@@ -186,7 +188,7 @@ describe("registro dentro del MFE", () => {
 
   it("no manda el alta con un CUIT inválido", async () => {
     responder({});
-    renderCon(() => <RegistroPage onVolver={() => {}} />);
+    renderCon(() => <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />);
     fireEvent.change(screen.getByLabelText("Mail"), {
       target: { value: "nueva@ejemplo.com" },
     });
@@ -209,7 +211,7 @@ describe("registro dentro del MFE", () => {
       response: { status: 403, data: { message: "no pertenece" } },
     });
     responder({});
-    renderCon(() => <RegistroPage onVolver={() => {}} />);
+    renderCon(() => <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />);
     fireEvent.change(screen.getByLabelText("Mail"), {
       target: { value: "otra@ejemplo.com" },
     });

@@ -21,7 +21,7 @@ const Logotipo = styled.span`
 
   strong {
     font-weight: 900;
-    color: ${({ theme }) => theme.colors.green[500]};
+    color: ${({ theme }) => theme.colors.lightBlue[500]};
   }
 `;
 

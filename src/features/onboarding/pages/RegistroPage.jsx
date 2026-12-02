@@ -6,6 +6,7 @@ import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import { InfoMessage } from "src/components/common/InfoMessage";
 import Marca from "src/components/Marca";
+import VolverLink from "src/components/VolverLink";
 import { registrar } from "../store/onboardingActions";
 import { esCuitValido, refExternaDeCuit } from "../lib/refExterna";
 import {
@@ -32,7 +33,7 @@ const CAMPOS = [
   { name: "cuit", label: "CUIT o CUIL", type: "text" },
 ];
 
-const RegistroPage = ({ onVolver }) => {
+const RegistroPage = ({ onIrALogin, onVolver }) => {
   const dispatch = useDispatch();
   const { registroStatus, registroError } = useSelector(
     (state) => state.onboarding
@@ -63,6 +64,7 @@ const RegistroPage = ({ onVolver }) => {
           handleSubmit,
         }) => (
           <Card onSubmit={handleSubmit} noValidate>
+            {onVolver && <VolverLink onClick={onVolver} />}
             <Marca />
             <Typography variant="h5" fontWeight="bold">
               Creá tu cuenta
@@ -106,7 +108,7 @@ const RegistroPage = ({ onVolver }) => {
                 tone="neutral"
                 role="secondary"
                 type="button"
-                onClick={onVolver}
+                onClick={onIrALogin}
               >
                 Ya tengo cuenta
               </Button>
@@ -119,7 +121,8 @@ const RegistroPage = ({ onVolver }) => {
 };
 
 RegistroPage.propTypes = {
-  onVolver: PropTypes.func.isRequired,
+  onIrALogin: PropTypes.func.isRequired,
+  onVolver: PropTypes.func,
 };
 
 export default RegistroPage;

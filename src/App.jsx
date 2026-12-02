@@ -94,10 +94,20 @@ const SinSesion = () => {
   const [vista, setVista] = useState("landing");
 
   if (vista === "registro") {
-    return <RegistroPage onVolver={() => setVista("login")} />;
+    return (
+      <RegistroPage
+        onIrALogin={() => setVista("login")}
+        onVolver={() => setVista("landing")}
+      />
+    );
   }
   if (vista === "login") {
-    return <LoginPage onRegistrar={() => setVista("registro")} />;
+    return (
+      <LoginPage
+        onRegistrar={() => setVista("registro")}
+        onVolver={() => setVista("landing")}
+      />
+    );
   }
   return (
     <LandingPage
