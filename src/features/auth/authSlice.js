@@ -6,7 +6,7 @@ import {
   isMissingPspIdentityError,
 } from "../../lib/apiError";
 import { fetchMyAccounts } from "../account/store/accountActions";
-import { fetchSujetos } from "../onboarding/store/onboardingActions";
+import { fetchSujetos, registrar } from "../onboarding/store/onboardingActions";
 import { pickSujetoActivo } from "../onboarding/lib/estados";
 
 export const login = createAsyncThunk(
@@ -81,6 +81,15 @@ const authSlice = createSlice({
         state.error = null;
         state.needsOnboarding = false;
         state.sesionEnOnboarding = false;
+      })
+      .addCase(registrar.fulfilled, (state, action) => {
+        const { token } = action.payload;
+        authStorage.setToken(token);
+        state.token = token;
+        state.status = "idle";
+        state.error = null;
+        state.needsOnboarding = false;
+        state.sesionEnOnboarding = true;
       })
       .addCase(fetchSujetos.fulfilled, (state, action) => {
         const sujetoId = pickSujetoActivo(action.payload)?.sujetoId ?? null;

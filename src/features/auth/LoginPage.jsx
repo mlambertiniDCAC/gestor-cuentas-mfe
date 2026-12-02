@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import PropTypes from "prop-types";
 import styled from "styled-components";
 import { useDispatch, useSelector } from "react-redux";
 import { Formik } from "formik";
@@ -7,7 +7,6 @@ import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import { InfoMessage } from "src/components/common/InfoMessage";
 import { login } from "./authSlice";
-import { ONBOARDING_URL, openOnboarding } from "src/lib/onboarding";
 
 const Wrapper = styled.div`
   display: flex;
@@ -47,21 +46,9 @@ const validationSchema = Yup.object({
   password: Yup.string().required("Ingresá tu contraseña"),
 });
 
-const OnboardingLink = styled.a`
-  align-self: center;
-  color: ${({ theme }) => theme.colors.blue[500]};
-  font-weight: 600;
-`;
-
-const LoginPage = () => {
+const LoginPage = ({ onRegistrar }) => {
   const dispatch = useDispatch();
   const { status, error, needsOnboarding } = useSelector((state) => state.auth);
-
-  useEffect(() => {
-    if (needsOnboarding) {
-      openOnboarding();
-    }
-  }, [needsOnboarding]);
 
   return (
     <Wrapper>
@@ -113,15 +100,6 @@ const LoginPage = () => {
               )}
             </Field>
             {error && <InfoMessage variant="danger" message={error} />}
-            {needsOnboarding && (
-              <OnboardingLink
-                href={ONBOARDING_URL}
-                target="_blank"
-                rel="noopener noreferrer"
-              >
-                Crear mi cuenta PSP
-              </OnboardingLink>
-            )}
             <Button
               tone="brand"
               role="primary"
@@ -131,11 +109,25 @@ const LoginPage = () => {
             >
               Ingresar
             </Button>
+            <Button
+              tone={needsOnboarding ? "brand" : "neutral"}
+              role="secondary"
+              type="button"
+              onClick={onRegistrar}
+            >
+              {needsOnboarding
+                ? "Crear mi cuenta PSP"
+                : "Quiero crear mi cuenta"}
+            </Button>
           </Card>
         )}
       </Formik>
     </Wrapper>
   );
+};
+
+LoginPage.propTypes = {
+  onRegistrar: PropTypes.func.isRequired,
 };
 
 export default LoginPage;

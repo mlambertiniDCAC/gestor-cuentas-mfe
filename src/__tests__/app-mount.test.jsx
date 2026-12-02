@@ -51,10 +51,10 @@ describe("App mount", () => {
     ).toBeTruthy();
   });
 
-  it("muestra el aviso de alta cuando la persona no tiene ningún sujeto", () => {
+  it("arranca el alta pidiendo el CUIT cuando la persona no tiene sujeto", async () => {
     renderWith(sesion([]));
     expect(
-      screen.getByText("Tu cuenta todavía está en proceso de alta")
+      await screen.findByLabelText("CUIT o CUIL del titular")
     ).toBeTruthy();
   });
 

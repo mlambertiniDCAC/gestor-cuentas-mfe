@@ -13,12 +13,15 @@ vi.mock("../../../lib/axiosInstance", () => ({
 const { default: authReducer } = await import("../authSlice");
 const { default: LoginPage } = await import("../LoginPage");
 
+const onRegistrar = vi.fn();
+
 const renderPage = () => {
+  onRegistrar.mockReset();
   const store = configureStore({ reducer: { auth: authReducer } });
   render(
     <Provider store={store}>
       <ThemeProvider theme={lightTheme}>
-        <LoginPage />
+        <LoginPage onRegistrar={onRegistrar} />
       </ThemeProvider>
     </Provider>
   );
@@ -27,9 +30,7 @@ const renderPage = () => {
 
 describe("LoginPage", () => {
   it("logs in with mail and password", async () => {
-    post.mockResolvedValueOnce({
-      data: { token: "tok", scope: "usuario", sujetos: [] },
-    });
+    post.mockResolvedValueOnce({ data: { token: "tok" } });
     const store = renderPage();
     fireEvent.change(screen.getByLabelText("Mail"), {
       target: { value: "a@b.com" },
@@ -41,7 +42,7 @@ describe("LoginPage", () => {
     await waitFor(() => expect(store.getState().auth.token).toBe("tok"));
   });
 
-  it("opens onboarding in a new tab when the mail has no PSP identity", async () => {
+  it("ofrece el registro dentro del MFE cuando el mail no tiene cuenta PSP", async () => {
     const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
     post.mockRejectedValueOnce({
       response: {
@@ -57,16 +58,17 @@ describe("LoginPage", () => {
       target: { value: "secreta" },
     });
     fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
-    await waitFor(() => expect(openSpy).toHaveBeenCalledTimes(1));
-    expect(openSpy.mock.calls[0][1]).toBe("_blank");
-    const link = screen.getByText("Crear mi cuenta PSP").closest("a");
-    expect(link.getAttribute("target")).toBe("_blank");
-    expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+    const boton = await screen.findByRole("button", {
+      name: "Crear mi cuenta PSP",
+    });
+    fireEvent.click(boton);
+    await waitFor(() => expect(onRegistrar).toHaveBeenCalledTimes(1));
+    expect(openSpy).not.toHaveBeenCalled();
     expect(store.getState().auth.token).toBeNull();
     openSpy.mockRestore();
   });
 
-  it("does not open onboarding on wrong password", async () => {
+  it("no abre ninguna pestaña con la contraseña equivocada", async () => {
     const openSpy = vi.spyOn(window, "open").mockReturnValue(null);
     post.mockRejectedValueOnce({
       response: {

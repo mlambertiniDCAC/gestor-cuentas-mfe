@@ -1,9 +1,12 @@
+import PropTypes from "prop-types";
 import styled from "styled-components";
 import { useDispatch } from "react-redux";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
-import { logout } from "./authSlice";
-import { openOnboarding } from "src/lib/onboarding";
+import { logout } from "src/features/auth/authSlice";
+import { fetchSujetos } from "../store/onboardingActions";
+import { mensajeDeEstado } from "../lib/estados";
+import IdentidadCard from "../components/IdentidadCard";
 
 const Wrapper = styled.div`
   display: flex;
@@ -21,7 +24,7 @@ const Actions = styled.div`
   gap: 12px;
 `;
 
-const OnboardingPendingPage = () => {
+const AltaEstadoPage = ({ estado }) => {
   const dispatch = useDispatch();
 
   return (
@@ -30,16 +33,17 @@ const OnboardingPendingPage = () => {
         Tu cuenta todavía está en proceso de alta
       </Typography>
       <Typography variant="regular" textAlign="center">
-        Completá el alta de tu cuenta CVU para empezar a operar.
+        {mensajeDeEstado(estado)}
       </Typography>
+      <IdentidadCard />
       <Actions>
         <Button
           tone="brand"
-          role="primary"
+          role="secondary"
           type="button"
-          onClick={openOnboarding}
+          onClick={() => dispatch(fetchSujetos())}
         >
-          Completar alta
+          Actualizar estado
         </Button>
         <Button
           tone="neutral"
@@ -54,4 +58,8 @@ const OnboardingPendingPage = () => {
   );
 };
 
-export default OnboardingPendingPage;
+AltaEstadoPage.propTypes = {
+  estado: PropTypes.string,
+};
+
+export default AltaEstadoPage;
