@@ -1,52 +1,27 @@
 import PropTypes from "prop-types";
-import styled from "styled-components";
 import { useDispatch, useSelector } from "react-redux";
 import { Formik } from "formik";
 import * as Yup from "yup";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
+import { InputForm } from "src/components/Form/InputForm";
 import { InfoMessage } from "src/components/common/InfoMessage";
+import Marca from "src/components/Marca";
+import VolverLink from "src/components/VolverLink";
+import {
+  Actions,
+  Campos,
+  Card,
+  Wrapper,
+} from "src/features/onboarding/components/FormCard";
 import { login } from "./authSlice";
-
-const Wrapper = styled.div`
-  display: flex;
-  min-height: 80vh;
-  align-items: center;
-  justify-content: center;
-`;
-
-const Card = styled.form`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  width: 360px;
-  padding: 32px;
-  border-radius: 12px;
-  background: ${({ theme }) => theme.colors.neutral[0]};
-  border: 1px solid ${({ theme }) => theme.colors.neutral[200]};
-
-  input {
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 6px;
-    border: 1px solid ${({ theme }) => theme.colors.neutral[300]};
-  }
-`;
-
-const Field = styled.label`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`;
-
-const lightError = "#c0392b";
 
 const validationSchema = Yup.object({
   mail: Yup.string().email("Mail inválido").required("Ingresá tu mail"),
   password: Yup.string().required("Ingresá tu contraseña"),
 });
 
-const LoginPage = ({ onRegistrar }) => {
+const LoginPage = ({ onRegistrar, onVolver }) => {
   const dispatch = useDispatch();
   const { status, error, needsOnboarding } = useSelector((state) => state.auth);
 
@@ -57,68 +32,57 @@ const LoginPage = ({ onRegistrar }) => {
         validationSchema={validationSchema}
         onSubmit={(values) => dispatch(login(values))}
       >
-        {({
-          values,
-          errors,
-          touched,
-          handleChange,
-          handleBlur,
-          handleSubmit,
-        }) => (
+        {({ values, errors, touched, setFieldValue, handleSubmit }) => (
           <Card onSubmit={handleSubmit} noValidate>
-            <Typography variant="h3">Mi cuenta CVU</Typography>
-            <Field>
-              <Typography variant="small">Mail</Typography>
-              <input
-                aria-label="Mail"
-                type="email"
+            {onVolver && <VolverLink onClick={onVolver} />}
+            <Marca />
+            <Typography variant="h5" fontWeight="bold">
+              Ingresá a tu cuenta
+            </Typography>
+            <Campos>
+              <InputForm
+                type="text"
                 name="mail"
+                label="Mail"
+                placeholder="tu@mail.com"
                 value={values.mail}
-                onChange={handleChange}
-                onBlur={handleBlur}
+                enabledBorder
+                onChange={(campo, valor) => setFieldValue(campo, valor)}
+                error={touched.mail ? errors.mail : undefined}
               />
-              {touched.mail && errors.mail && (
-                <Typography variant="small" color={lightError}>
-                  {errors.mail}
-                </Typography>
-              )}
-            </Field>
-            <Field>
-              <Typography variant="small">Contraseña</Typography>
-              <input
-                aria-label="Contraseña"
+              <InputForm
                 type="password"
                 name="password"
+                label="Contraseña"
+                placeholder="Tu contraseña"
                 value={values.password}
-                onChange={handleChange}
-                onBlur={handleBlur}
+                enabledBorder
+                onChange={(campo, valor) => setFieldValue(campo, valor)}
+                error={touched.password ? errors.password : undefined}
               />
-              {touched.password && errors.password && (
-                <Typography variant="small" color={lightError}>
-                  {errors.password}
-                </Typography>
-              )}
-            </Field>
+            </Campos>
             {error && <InfoMessage variant="danger" message={error} />}
-            <Button
-              tone="brand"
-              role="primary"
-              type="submit"
-              loading={status === "loading"}
-              disabled={status === "loading"}
-            >
-              Ingresar
-            </Button>
-            <Button
-              tone={needsOnboarding ? "brand" : "neutral"}
-              role="secondary"
-              type="button"
-              onClick={onRegistrar}
-            >
-              {needsOnboarding
-                ? "Crear mi cuenta PSP"
-                : "Quiero crear mi cuenta"}
-            </Button>
+            <Actions>
+              <Button
+                tone="brand"
+                role="primary"
+                type="submit"
+                loading={status === "loading"}
+                disabled={status === "loading"}
+              >
+                Ingresar
+              </Button>
+              <Button
+                tone={needsOnboarding ? "brand" : "neutral"}
+                role="secondary"
+                type="button"
+                onClick={onRegistrar}
+              >
+                {needsOnboarding
+                  ? "Crear mi cuenta PSP"
+                  : "Quiero crear mi cuenta"}
+              </Button>
+            </Actions>
           </Card>
         )}
       </Formik>
@@ -128,6 +92,7 @@ const LoginPage = ({ onRegistrar }) => {
 
 LoginPage.propTypes = {
   onRegistrar: PropTypes.func.isRequired,
+  onVolver: PropTypes.func,
 };
 
 export default LoginPage;

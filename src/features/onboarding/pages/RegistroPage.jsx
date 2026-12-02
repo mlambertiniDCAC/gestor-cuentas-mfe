@@ -4,16 +4,13 @@ import { Formik } from "formik";
 import * as Yup from "yup";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
+import { InputForm } from "src/components/Form/InputForm";
 import { InfoMessage } from "src/components/common/InfoMessage";
+import Marca from "src/components/Marca";
+import VolverLink from "src/components/VolverLink";
 import { registrar } from "../store/onboardingActions";
 import { esCuitValido, refExternaDeCuit } from "../lib/refExterna";
-import {
-  Actions,
-  Card,
-  ERROR_COLOR,
-  Field,
-  Wrapper,
-} from "../components/FormCard";
+import { Actions, Campos, Card, Wrapper } from "../components/FormCard";
 
 const validationSchema = Yup.object({
   mail: Yup.string().email("Mail inválido").required("Ingresá tu mail"),
@@ -25,13 +22,18 @@ const validationSchema = Yup.object({
 });
 
 const CAMPOS = [
-  { name: "mail", label: "Mail", type: "email" },
-  { name: "nombre", label: "Nombre", type: "text" },
-  { name: "apellido", label: "Apellido", type: "text" },
-  { name: "cuit", label: "CUIT o CUIL", type: "text" },
+  { name: "mail", label: "Mail", type: "text", placeholder: "tu@mail.com" },
+  { name: "nombre", label: "Nombre", type: "text", placeholder: "Ana" },
+  { name: "apellido", label: "Apellido", type: "text", placeholder: "Pérez" },
+  {
+    name: "cuit",
+    label: "CUIT o CUIL",
+    type: "text",
+    placeholder: "20-12345678-9",
+  },
 ];
 
-const RegistroPage = ({ onVolver }) => {
+const RegistroPage = ({ onIrALogin, onVolver }) => {
   const dispatch = useDispatch();
   const { registroStatus, registroError } = useSelector(
     (state) => state.onboarding
@@ -53,38 +55,32 @@ const RegistroPage = ({ onVolver }) => {
           )
         }
       >
-        {({
-          values,
-          errors,
-          touched,
-          handleChange,
-          handleBlur,
-          handleSubmit,
-        }) => (
+        {({ values, errors, touched, setFieldValue, handleSubmit }) => (
           <Card onSubmit={handleSubmit} noValidate>
-            <Typography variant="h3">Creá tu cuenta</Typography>
+            {onVolver && <VolverLink onClick={onVolver} />}
+            <Marca />
+            <Typography variant="h5" fontWeight="bold">
+              Creá tu cuenta
+            </Typography>
             <Typography variant="small">
               Con estos datos abrimos tu alta. Después vas a poder cargar el
               resto y validar tu identidad.
             </Typography>
-            {CAMPOS.map(({ name, label, type }) => (
-              <Field key={name}>
-                <Typography variant="small">{label}</Typography>
-                <input
-                  aria-label={label}
+            <Campos>
+              {CAMPOS.map(({ name, label, type, placeholder }) => (
+                <InputForm
+                  key={name}
                   type={type}
                   name={name}
+                  label={label}
+                  placeholder={placeholder}
                   value={values[name]}
-                  onChange={handleChange}
-                  onBlur={handleBlur}
+                  enabledBorder
+                  onChange={(campo, valor) => setFieldValue(campo, valor)}
+                  error={touched[name] ? errors[name] : undefined}
                 />
-                {touched[name] && errors[name] && (
-                  <Typography variant="small" color={ERROR_COLOR}>
-                    {errors[name]}
-                  </Typography>
-                )}
-              </Field>
-            ))}
+              ))}
+            </Campos>
             {registroError && (
               <InfoMessage variant="danger" message={registroError} />
             )}
@@ -102,7 +98,7 @@ const RegistroPage = ({ onVolver }) => {
                 tone="neutral"
                 role="secondary"
                 type="button"
-                onClick={onVolver}
+                onClick={onIrALogin}
               >
                 Ya tengo cuenta
               </Button>
@@ -115,7 +111,8 @@ const RegistroPage = ({ onVolver }) => {
 };
 
 RegistroPage.propTypes = {
-  onVolver: PropTypes.func.isRequired,
+  onIrALogin: PropTypes.func.isRequired,
+  onVolver: PropTypes.func,
 };
 
 export default RegistroPage;

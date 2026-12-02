@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { configureStore } from "@reduxjs/toolkit";
@@ -39,9 +39,22 @@ const sesion = (sujetos) => ({
 });
 
 describe("App mount", () => {
-  it("muestra el login sin sesión", () => {
+  it("muestra la landing sin sesión, no el login", () => {
     renderWith(undefined);
-    expect(screen.getByLabelText("Contraseña")).toBeTruthy();
+    expect(screen.getByText("Tu plata, en tu cuenta")).toBeTruthy();
+    expect(screen.queryByPlaceholderText("Tu contraseña")).toBeNull();
+  });
+
+  it("desde la landing se entra al login", () => {
+    renderWith(undefined);
+    fireEvent.click(screen.getByRole("button", { name: "Ya tengo cuenta" }));
+    expect(screen.getByPlaceholderText("Tu contraseña")).toBeTruthy();
+  });
+
+  it("desde la landing se entra al registro", () => {
+    renderWith(undefined);
+    fireEvent.click(screen.getAllByRole("button", { name: "Registrarme" })[0]);
+    expect(screen.getByPlaceholderText("20-12345678-9")).toBeTruthy();
   });
 
   it("muestra el aviso de alta cuando ningún sujeto está aceptado", () => {
@@ -53,9 +66,7 @@ describe("App mount", () => {
 
   it("arranca el alta pidiendo el CUIT cuando la persona no tiene sujeto", async () => {
     renderWith(sesion([]));
-    expect(
-      await screen.findByLabelText("CUIT o CUIL del titular")
-    ).toBeTruthy();
+    expect(await screen.findByText("CUIT o CUIL del titular")).toBeTruthy();
   });
 
   it("muestra el header cuando un sujeto está aceptado", () => {

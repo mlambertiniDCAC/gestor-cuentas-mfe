@@ -2,14 +2,16 @@ import { useEffect, useState } from "react";
 import styled, { ThemeProvider } from "styled-components";
 import { useDispatch, useSelector } from "react-redux";
 import { Navigate, Route, Routes } from "react-router-dom";
+import { hasta } from "./assets/breakpoints";
 import { lightTheme } from "./assets/themes";
 import { ensureFonts } from "./lib/ensureFonts";
-import Header from "./components/Layout/Header";
+import Sidebar from "./components/Layout/Sidebar";
 import Skeleton from "./components/common/Skeleton";
 import { InfoMessage } from "./components/common/InfoMessage";
 import { Button } from "./components/Button";
 import LoginPage from "./features/auth/LoginPage";
 import RegistroPage from "./features/onboarding/pages/RegistroPage";
+import LandingPage from "./features/landing/pages/LandingPage";
 import AltaContainer from "./features/onboarding/pages/AltaContainer";
 import SesionSinPromoverPage from "./features/onboarding/pages/SesionSinPromoverPage";
 import Home from "./features/account/pages/Home";
@@ -17,13 +19,29 @@ import Payments from "./features/payments/pages/Payments";
 import { fetchSujetos } from "./features/onboarding/store/onboardingActions";
 import { selectPuedeOperar } from "./features/onboarding/store/onboardingSlice";
 
+const Fondo = styled.div`
+  display: flex;
+  align-items: flex-start;
+  min-height: 100vh;
+  background: ${({ theme }) => theme.colors.neutral[0]};
+`;
+
+const Contenido = styled.div`
+  flex: 1;
+  min-width: 0;
+`;
+
 const Main = styled.main`
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 960px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 24px;
+
+  ${hasta("mobile")} {
+    padding: 16px;
+  }
 `;
 
 const Centered = styled.div`
@@ -35,17 +53,19 @@ const Centered = styled.div`
 `;
 
 const AuthenticatedApp = () => (
-  <>
-    <Header />
-    <Main>
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/pagos" element={<Payments />} />
-        <Route path="/alta" element={<AltaContainer />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
-    </Main>
-  </>
+  <Fondo>
+    <Sidebar />
+    <Contenido>
+      <Main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/pagos" element={<Payments />} />
+          <Route path="/alta" element={<AltaContainer />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </Main>
+    </Contenido>
+  </Fondo>
 );
 
 const SesionContent = () => {
@@ -89,24 +109,45 @@ const SesionContent = () => {
   return <AuthenticatedApp />;
 };
 
+const SinSesion = () => {
+  const [vista, setVista] = useState("landing");
+
+  if (vista === "registro") {
+    return (
+      <RegistroPage
+        onIrALogin={() => setVista("login")}
+        onVolver={() => setVista("landing")}
+      />
+    );
+  }
+  if (vista === "login") {
+    return (
+      <LoginPage
+        onRegistrar={() => setVista("registro")}
+        onVolver={() => setVista("landing")}
+      />
+    );
+  }
+  return (
+    <LandingPage
+      onIngresar={() => setVista("login")}
+      onRegistrarme={() => setVista("registro")}
+    />
+  );
+};
+
 const App = () => {
   const token = useSelector((state) => state.auth.token);
-  const [registrando, setRegistrando] = useState(false);
 
   useEffect(() => {
     ensureFonts();
   }, []);
 
-  let content = <SesionContent />;
-  if (!token) {
-    content = registrando ? (
-      <RegistroPage onVolver={() => setRegistrando(false)} />
-    ) : (
-      <LoginPage onRegistrar={() => setRegistrando(true)} />
-    );
-  }
-
-  return <ThemeProvider theme={lightTheme}>{content}</ThemeProvider>;
+  return (
+    <ThemeProvider theme={lightTheme}>
+      {token ? <SesionContent /> : <SinSesion />}
+    </ThemeProvider>
+  );
 };
 
 export default App;
