@@ -12,8 +12,18 @@ export default defineConfig(({ mode, command }) => {
     );
   }
 
+  const destinoProxy = env.APIGW_PSP_PROXY || "http://localhost:8010";
+
   return {
     base: "/",
+    server: {
+      proxy: {
+        "/v1": {
+          target: destinoProxy,
+          changeOrigin: true,
+        },
+      },
+    },
     define: {
       __APIGW_PSP_URL__: JSON.stringify(env.APIGW_PSP_URL || ""),
     },
