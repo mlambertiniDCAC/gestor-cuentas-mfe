@@ -5,20 +5,20 @@ import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import Marca from "src/components/Marca";
 import {
-  Grilla,
-  GrillaPasos,
-  Tarjeta,
-  TarjetaInterna,
-} from "../components/Tarjeta";
+  MovimientosSVG,
+  OutlineWalletSVG,
+  SendSVG,
+} from "src/assets/SVGLibrarie";
 import { BENEFICIOS, CIERRE, HERO, PASOS, PRODUCTO } from "../lib/contenido";
 
 const Pagina = styled.div`
   min-height: 100vh;
   background: ${({ theme }) => theme.colors.neutral[0]};
+  font-weight: 300;
 `;
 
 const Ancho = styled.div`
-  max-width: 1040px;
+  max-width: 960px;
   margin: 0 auto;
   padding: 0 24px;
 
@@ -32,8 +32,14 @@ const Barra = styled.header`
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: 16px;
   padding: 20px 0;
+  border-bottom: 1px solid ${({ theme }) => theme.colors.neutral[100]};
+
+  ${hasta("mobile")} {
+    justify-content: center;
+    text-align: center;
+  }
 `;
 
 const Acciones = styled.div`
@@ -54,136 +60,189 @@ const Hero = styled.section`
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 20px;
-  padding: 56px 0 64px;
+  gap: 28px;
+  padding: 72px 0 64px;
   text-align: center;
 
   ${hasta("tablet")} {
-    padding: 40px 0 48px;
+    padding: 48px 0 40px;
   }
-  border-radius: ${({ theme }) => theme.radii.card};
-  background: linear-gradient(
-    160deg,
-    ${({ theme }) => theme.colors.blue[50]} 0%,
-    ${({ theme }) => theme.colors.neutral[0]} 70%
-  );
 `;
 
-const HeroTexto = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 660px;
-  padding: 0 24px;
+const Titular = styled.h1`
+  margin: 0;
+  color: ${({ theme }) => theme.colors.blue[500]};
+  font-style: italic;
+  line-height: 1.05;
+
+  span {
+    display: block;
+    font-weight: 300;
+    font-size: 34px;
+  }
+
+  strong {
+    display: block;
+    font-weight: 900;
+    font-size: 46px;
+    text-transform: uppercase;
+  }
 
   ${hasta("tablet")} {
-    .h3 {
-      font-size: 2rem;
+    span {
+      font-size: 26px;
+    }
+    strong {
+      font-size: 34px;
     }
   }
 
   ${hasta("mobile")} {
-    padding: 0 4px;
-
-    .h3 {
-      font-size: 1.75rem;
+    span {
+      font-size: 22px;
     }
-
-    .large {
-      font-size: 1.0625rem;
+    strong {
+      font-size: 28px;
     }
   }
 `;
 
-const Etiqueta = styled.span`
-  align-self: center;
-  padding: 6px 14px;
-  border-radius: 999px;
-  background: ${({ theme }) => theme.colors.lightBlue[50]};
-  color: ${({ theme }) => theme.colors.lightBlue[700]};
-  font-size: 13px;
-  font-weight: 600;
+const Bajada = styled.p`
+  max-width: 580px;
+  margin: 0;
+  color: ${({ theme }) => theme.colors.neutral[600]};
+  font-size: 17px;
+  font-weight: 300;
+  line-height: 1.6;
 `;
 
 const Seccion = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  align-items: center;
+  gap: 12px;
   padding: 56px 0;
+  text-align: center;
+  border-top: 1px solid ${({ theme }) => theme.colors.neutral[100]};
 
   ${hasta("tablet")} {
     padding: 40px 0;
   }
 `;
 
-const Encabezado = styled.div`
+const TituloSeccion = styled.h2`
+  margin: 0;
+  color: ${({ theme }) => theme.colors.blue[500]};
+  font-size: 30px;
+  font-style: italic;
+  font-weight: 700;
+
+  ${hasta("mobile")} {
+    font-size: 24px;
+  }
+`;
+
+const Intro = styled.p`
+  max-width: 560px;
+  margin: 0 0 20px;
+  color: ${({ theme }) => theme.colors.neutral[500]};
+  font-size: 15px;
+  font-weight: 300;
+  line-height: 1.6;
+`;
+
+const Grilla = styled.div`
+  display: grid;
+  gap: 40px 28px;
+  width: 100%;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+
+  ${hasta("mobile")} {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+`;
+
+const Item = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  max-width: 620px;
+  align-items: center;
+  gap: 10px;
 `;
 
-const Paso = styled.div`
-  display: flex;
-  gap: 14px;
-  align-items: flex-start;
-`;
-
-const Numero = styled.span`
+const Disco = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  flex: 0 0 auto;
-  width: 30px;
-  height: 30px;
+  width: 76px;
+  height: 76px;
   border-radius: 50%;
-  background: ${({ theme }) => theme.colors.blue[500]};
-  color: ${({ theme }) => theme.colors.neutral[0]};
+  background: ${({ theme }) => theme.colors.lightBlue[50]};
+  color: ${({ theme }) => theme.colors.blue[500]};
+  font-size: 28px;
+  font-weight: 900;
+  font-style: italic;
+`;
+
+const TituloItem = styled.h3`
+  margin: 0;
+  color: ${({ theme }) => theme.colors.blue[500]};
+  font-size: 18px;
+  font-style: italic;
   font-weight: 700;
+`;
+
+const TextoItem = styled.p`
+  max-width: 280px;
+  margin: 0;
+  color: ${({ theme }) => theme.colors.neutral[500]};
   font-size: 14px;
+  font-weight: 300;
+  line-height: 1.6;
 `;
 
-const PasoTexto = styled.div`
+const Franja = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 4px;
-`;
-
-const Cierre = styled.section`
-  display: flex;
-  flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  margin-bottom: 56px;
-  padding: 32px;
-
-  ${hasta("mobile")} {
-    padding: 24px 20px;
-  }
-  border-radius: ${({ theme }) => theme.radii.card};
-  background: ${({ theme }) => theme.colors.blue[500]};
-`;
-
-const CierreTexto = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
+  gap: 16px;
+  margin: 24px 0 64px;
+  padding: 36px 24px;
+  text-align: center;
+  border-radius: 3px;
+  background: ${({ theme }) => theme.colors.blue[50]};
 `;
 
 const Pie = styled.footer`
   padding: 24px 0 40px;
+  text-align: center;
   border-top: 1px solid ${({ theme }) => theme.colors.neutral[100]};
+  color: ${({ theme }) => theme.colors.neutral[500]};
+  font-size: 13px;
+  font-weight: 300;
 `;
+
+const ICONOS = {
+  cuenta: OutlineWalletSVG,
+  movimientos: MovimientosSVG,
+  enviar: SendSVG,
+};
+
+const IconoBeneficio = ({ nombre }) => {
+  const Svg = ICONOS[nombre];
+  return Svg ? <Svg width="30" height="30" /> : null;
+};
+
+IconoBeneficio.propTypes = { nombre: PropTypes.string };
 
 const LandingPage = ({ onIngresar, onRegistrarme }) => (
   <Pagina>
     <Ancho>
       <Barra>
-        <Marca />
+        <Marca chica />
         <Acciones>
           <Button
-            tone="neutral"
+            tone="brand"
             role="secondary"
             type="button"
             onClick={onIngresar}
@@ -191,38 +250,36 @@ const LandingPage = ({ onIngresar, onRegistrarme }) => (
             Ingresar
           </Button>
           <Button
-            tone="brand"
+            tone="success"
             role="primary"
             type="button"
             onClick={onRegistrarme}
           >
-            Crear mi cuenta
+            Registrarme
           </Button>
         </Acciones>
       </Barra>
 
       <Hero>
-        <HeroTexto>
-          <Etiqueta>Cuenta CVU para productores</Etiqueta>
-          <Typography variant="h3" textAlign="center">
-            {HERO.titulo}
-          </Typography>
-          <Typography variant="large" textAlign="center">
-            {HERO.bajada}
-          </Typography>
-        </HeroTexto>
+        <Titular>
+          <span>{HERO.pregunta}</span>
+          <strong>{HERO.remate}</strong>
+        </Titular>
+        <Bajada>{HERO.bajada}</Bajada>
         <Acciones>
           <Button
-            tone="brand"
+            tone="success"
             role="primary"
+            size="large"
             type="button"
             onClick={onRegistrarme}
           >
-            Crear mi cuenta
+            Registrarme
           </Button>
           <Button
-            tone="neutral"
+            tone="brand"
             role="secondary"
+            size="large"
             type="button"
             onClick={onIngresar}
           >
@@ -232,72 +289,56 @@ const LandingPage = ({ onIngresar, onRegistrarme }) => (
       </Hero>
 
       <Seccion>
-        <Encabezado>
-          <Typography variant="h5" fontWeight="bold">
-            Qué te damos
-          </Typography>
-          <Typography variant="regular">
-            Una cuenta de verdad para la plata de tus créditos, con todo lo que
-            necesitás para moverla.
-          </Typography>
-        </Encabezado>
+        <TituloSeccion>Qué te damos</TituloSeccion>
+        <Intro>
+          Una cuenta de verdad para la plata de tus créditos, con todo lo que
+          necesitás para moverla.
+        </Intro>
         <Grilla>
-          {BENEFICIOS.map(({ id, titulo, detalle }) => (
-            <Tarjeta key={id}>
-              <TarjetaInterna>
-                <Typography variant="medium" fontWeight="bold">
-                  {titulo}
-                </Typography>
-                <Typography variant="small">{detalle}</Typography>
-              </TarjetaInterna>
-            </Tarjeta>
+          {BENEFICIOS.map(({ id, titulo, detalle, icono }) => (
+            <Item key={id}>
+              <Disco aria-hidden="true">
+                <IconoBeneficio nombre={icono} />
+              </Disco>
+              <TituloItem>{titulo}</TituloItem>
+              <TextoItem>{detalle}</TextoItem>
+            </Item>
           ))}
         </Grilla>
       </Seccion>
 
       <Seccion>
-        <Encabezado>
-          <Typography variant="h5" fontWeight="bold">
-            Cómo es el camino
-          </Typography>
-          <Typography variant="regular">
-            Cuatro pasos, todos acá adentro. Lo que cargás queda guardado: podés
-            frenar y seguir después.
-          </Typography>
-        </Encabezado>
-        <GrillaPasos>
+        <TituloSeccion>Cómo es el camino</TituloSeccion>
+        <Intro>
+          Cuatro pasos, todos acá adentro. Lo que cargás queda guardado: podés
+          frenar y seguir después.
+        </Intro>
+        <Grilla>
           {PASOS.map(({ id, numero, titulo, detalle }) => (
-            <Paso key={id}>
-              <Numero aria-hidden="true">{numero}</Numero>
-              <PasoTexto>
-                <Typography variant="medium" fontWeight="bold">
-                  {titulo}
-                </Typography>
-                <Typography variant="small">{detalle}</Typography>
-              </PasoTexto>
-            </Paso>
+            <Item key={id}>
+              <Disco aria-hidden="true">{numero}</Disco>
+              <TituloItem>{titulo}</TituloItem>
+              <TextoItem>{detalle}</TextoItem>
+            </Item>
           ))}
-        </GrillaPasos>
+        </Grilla>
       </Seccion>
 
-      <Cierre>
-        <CierreTexto>
-          <Typography variant="large" fontWeight="bold" color="#FFFFFF">
-            {CIERRE.titulo}
-          </Typography>
-          <Typography variant="regular" color="#EAF2F6">
-            {CIERRE.detalle}
-          </Typography>
-        </CierreTexto>
-        <Button
-          tone="neutral"
-          role="primary"
-          type="button"
-          onClick={onIngresar}
-        >
-          Ingresar
-        </Button>
-      </Cierre>
+      <Franja>
+        <TituloSeccion>{CIERRE.titulo}</TituloSeccion>
+        <Intro>{CIERRE.detalle}</Intro>
+        <Acciones>
+          <Button
+            tone="brand"
+            role="primary"
+            size="large"
+            type="button"
+            onClick={onIngresar}
+          >
+            Ingresar
+          </Button>
+        </Acciones>
+      </Franja>
 
       <Pie>
         <Typography variant="small">

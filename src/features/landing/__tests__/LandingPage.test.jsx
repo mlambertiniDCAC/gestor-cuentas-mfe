@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { ThemeProvider } from "styled-components";
 import { lightTheme } from "../../../assets/themes";
 import LandingPage from "../pages/LandingPage";
-import { BENEFICIOS, PASOS } from "../lib/contenido";
+import { BENEFICIOS, HERO, PASOS } from "../lib/contenido";
 
 const onIngresar = vi.fn();
 const onRegistrarme = vi.fn();
@@ -24,10 +24,9 @@ beforeEach(() => {
 describe("LandingPage", () => {
   it("presenta el producto y lo que hace", () => {
     renderLanding();
-    expect(screen.getByText("deCampoCréditos")).toBeTruthy();
-    expect(
-      screen.getByText("El dinero de tus créditos, en una cuenta tuya")
-    ).toBeTruthy();
+    expect(screen.getAllByText("Cuenta CVU del productor").length).toBe(1);
+    expect(screen.getByText(HERO.pregunta)).toBeTruthy();
+    expect(screen.getByText(HERO.remate)).toBeTruthy();
     expect(screen.getAllByText(/Pedro Genta/).length).toBeGreaterThan(0);
   });
 
@@ -43,9 +42,7 @@ describe("LandingPage", () => {
 
   it("quien se quiere registrar va al onboarding", () => {
     renderLanding();
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Crear mi cuenta" })[0]
-    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Registrarme" })[0]);
     expect(onRegistrarme).toHaveBeenCalledTimes(1);
     expect(onIngresar).not.toHaveBeenCalled();
   });

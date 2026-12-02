@@ -41,9 +41,7 @@ const sesion = (sujetos) => ({
 describe("App mount", () => {
   it("muestra la landing sin sesión, no el login", () => {
     renderWith(undefined);
-    expect(
-      screen.getByText("El dinero de tus créditos, en una cuenta tuya")
-    ).toBeTruthy();
+    expect(screen.getByText("Tu plata, en tu cuenta")).toBeTruthy();
     expect(screen.queryByLabelText("Contraseña")).toBeNull();
   });
 
@@ -55,9 +53,7 @@ describe("App mount", () => {
 
   it("desde la landing se entra al registro", () => {
     renderWith(undefined);
-    fireEvent.click(
-      screen.getAllByRole("button", { name: "Crear mi cuenta" })[0]
-    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Registrarme" })[0]);
     expect(screen.getByLabelText("CUIT o CUIL")).toBeTruthy();
   });
 

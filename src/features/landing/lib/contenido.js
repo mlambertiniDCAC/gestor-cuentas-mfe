@@ -1,7 +1,8 @@
 export const PRODUCTO = "deCampoCréditos";
 
 export const HERO = {
-  titulo: "El dinero de tus créditos, en una cuenta tuya",
+  pregunta: "¿Tomaste un crédito?",
+  remate: "Tu plata, en tu cuenta",
   bajada:
     "Pedí tu alta, validá tu identidad y recibí una cuenta CVU propia para administrar los créditos que tomás con Pedro Genta. Sin sucursales, sin papeles y sin salir de acá.",
 };
@@ -9,18 +10,21 @@ export const HERO = {
 export const BENEFICIOS = [
   {
     id: "cvu",
+    icono: "cuenta",
     titulo: "Una cuenta CVU a tu nombre",
     detalle:
       "Te damos un CVU y un alias propios. La plata de tus créditos entra ahí, no a una cuenta de terceros.",
   },
   {
     id: "control",
+    icono: "movimientos",
     titulo: "Siempre sabés cuánto tenés",
     detalle:
       "Saldo al día y el detalle de cada movimiento, con comprobante. Lo que entró, lo que saliste y cuándo.",
   },
   {
     id: "operar",
+    icono: "enviar",
     titulo: "Transferí y pagá cuando quieras",
     detalle:
       "Mandá dinero a cualquier CBU, CVU o alias, programá pagos y guardá tus destinatarios frecuentes.",
