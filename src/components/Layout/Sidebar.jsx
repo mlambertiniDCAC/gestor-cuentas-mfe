@@ -25,7 +25,7 @@ const Columna = styled.aside`
   gap: 8px;
   width: ${SIDEBAR_COLAPSADO}px;
   min-height: 100vh;
-  padding: 24px 8px 16px;
+  padding: 40px 10px 16px;
   border-right: 1px solid ${({ theme }) => theme.colors.neutral[100]};
   background: ${({ theme }) => theme.colors.neutral[50]};
   position: sticky;
@@ -34,12 +34,12 @@ const Columna = styled.aside`
 
   ${hasta("mobile")} {
     width: ${SIDEBAR_COLAPSADO_CHICO}px;
-    padding: 16px 6px 12px;
+    padding: 24px 6px 12px;
   }
 
   ${sidebarExpandido} {
     width: ${SIDEBAR_EXPANDIDO}px;
-    padding: 28px 10px 16px;
+    padding: 40px 10px 16px;
   }
 `;
 
@@ -59,12 +59,12 @@ const Isotipo = styled.span`
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 36px;
-  height: 36px;
-  border-radius: 9px;
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
   background: ${({ theme }) => theme.colors.blue[500]};
   color: ${({ theme }) => theme.colors.neutral[0]};
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 900;
   letter-spacing: -0.5px;
 
@@ -84,8 +84,8 @@ const MarcaCompleta = styled.div`
 const Menu = styled.nav`
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 8px 0;
+  gap: 10px;
+  padding: 20px 0;
 `;
 
 const base = `
@@ -93,7 +93,7 @@ const base = `
   align-items: center;
   justify-content: center;
   gap: 10px;
-  height: 44px;
+  height: 40px;
   padding: 0;
   border: 0;
   border-radius: 6px;
