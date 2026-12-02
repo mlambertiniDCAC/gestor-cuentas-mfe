@@ -79,7 +79,7 @@ describe("account store", () => {
     );
   });
 
-  it("switches the session to onboarding on the scope 403", async () => {
+  it("marca la sesión como todavía en onboarding ante el 403 de scope", async () => {
     get.mockRejectedValueOnce({
       response: {
         status: 403,
@@ -89,7 +89,7 @@ describe("account store", () => {
     const store = makeStore();
     await store.dispatch(fetchMyAccounts());
     expect(store.getState().account.status).toBe("failed");
-    expect(store.getState().auth.scope).toBe("onboarding");
+    expect(store.getState().auth.sesionEnOnboarding).toBe(true);
   });
 
   it("updates the alias", async () => {

@@ -6,6 +6,8 @@ import {
   isMissingPspIdentityError,
 } from "../../lib/apiError";
 import { fetchMyAccounts } from "../account/store/accountActions";
+import { fetchSujetos } from "../onboarding/store/onboardingActions";
+import { pickSujetoActivo } from "../onboarding/lib/estados";
 
 export const login = createAsyncThunk(
   "auth/login",
@@ -31,11 +33,11 @@ export const logout = createAsyncThunk("auth/logout", async () => {
 
 const initialState = {
   token: authStorage.getToken(),
-  scope: authStorage.getScope(),
   sujetoId: authStorage.getSujetoId(),
   status: "idle",
   error: null,
   needsOnboarding: false,
+  sesionEnOnboarding: false,
 };
 
 const authSlice = createSlice({
@@ -43,8 +45,11 @@ const authSlice = createSlice({
   initialState,
   reducers: {
     markOnboarding: (state) => {
-      authStorage.setScope("onboarding");
-      state.scope = "onboarding";
+      state.sesionEnOnboarding = true;
+    },
+    clearNeedsOnboarding: (state) => {
+      state.needsOnboarding = false;
+      state.error = null;
     },
   },
   extraReducers: (builder) => {
@@ -55,15 +60,13 @@ const authSlice = createSlice({
         state.needsOnboarding = false;
       })
       .addCase(login.fulfilled, (state, action) => {
-        const { token, scope, sujetos } = action.payload;
-        const sujetoId = sujetos?.[0]?.sujetoId ?? null;
+        const { token } = action.payload;
         authStorage.setToken(token);
-        authStorage.setScope(scope);
-        authStorage.setSujetoId(sujetoId);
+        authStorage.setSujetoId(null);
         state.token = token;
-        state.scope = scope ?? null;
-        state.sujetoId = sujetoId;
+        state.sujetoId = null;
         state.status = "idle";
+        state.sesionEnOnboarding = false;
       })
       .addCase(login.rejected, (state, action) => {
         state.status = "failed";
@@ -73,19 +76,24 @@ const authSlice = createSlice({
       .addCase(logout.fulfilled, (state) => {
         authStorage.clear();
         state.token = null;
-        state.scope = null;
         state.sujetoId = null;
         state.status = "idle";
         state.error = null;
+        state.needsOnboarding = false;
+        state.sesionEnOnboarding = false;
+      })
+      .addCase(fetchSujetos.fulfilled, (state, action) => {
+        const sujetoId = pickSujetoActivo(action.payload)?.sujetoId ?? null;
+        authStorage.setSujetoId(sujetoId);
+        state.sujetoId = sujetoId;
       })
       .addCase(fetchMyAccounts.rejected, (state, action) => {
         if (action.payload?.onboarding) {
-          authStorage.setScope("onboarding");
-          state.scope = "onboarding";
+          state.sesionEnOnboarding = true;
         }
       });
   },
 });
 
-export const { markOnboarding } = authSlice.actions;
+export const { markOnboarding, clearNeedsOnboarding } = authSlice.actions;
 export default authSlice.reducer;

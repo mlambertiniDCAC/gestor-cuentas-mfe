@@ -2,12 +2,14 @@ import { configureStore, combineReducers } from "@reduxjs/toolkit";
 import authReducer from "../features/auth/authSlice";
 import accountReducer from "../features/account/store/accountSlice";
 import paymentsReducer from "../features/payments/store/paymentsSlice";
+import onboardingReducer from "../features/onboarding/store/onboardingSlice";
 import { login, logout } from "../features/auth/authSlice";
 
 const appReducer = combineReducers({
   auth: authReducer,
   account: accountReducer,
   payments: paymentsReducer,
+  onboarding: onboardingReducer,
 });
 
 export const rootReducer = (state, action) => {
