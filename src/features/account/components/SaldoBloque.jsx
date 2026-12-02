@@ -1,8 +1,7 @@
 import PropTypes from "prop-types";
-import styled, { useTheme } from "styled-components";
-import { EyeClosed, EyeOpen, WalletSVG } from "src/assets/SVGLibrarie";
+import styled from "styled-components";
+import { EyeClosed, EyeOpen } from "src/assets/SVGLibrarie";
 import { hasta } from "src/assets/breakpoints";
-import Block from "src/components/Block";
 import PriceWithCents from "src/components/PriceWithCents";
 
 const Fila = styled.div`
@@ -93,40 +92,31 @@ Importe.propTypes = {
 };
 
 const SaldoBloque = ({ disponible, enCuenta, oculto, onAlternar }) => {
-  const theme = useTheme();
   const Icono = oculto ? EyeClosed : EyeOpen;
 
   return (
-    <Block
-      title="Saldo disponible"
-      variant="primary"
-      icon={
-        <WalletSVG width="28" height="28" fill={theme.colors.neutral[600]} />
-      }
-    >
-      <Fila>
-        <GrupoTotal>
-          <Total>
-            <Importe monto={disponible} oculto={oculto} />
-          </Total>
-          <Ojo
-            type="button"
-            onClick={onAlternar}
-            aria-label={oculto ? "Mostrar saldo" : "Ocultar saldo"}
-          >
-            <Icono width="20" height="20" />
-          </Ojo>
-        </GrupoTotal>
-        {enCuenta != null && (
-          <Secundario>
-            <Etiqueta>En cuenta</Etiqueta>
-            <Valor>
-              <Importe monto={enCuenta} oculto={oculto} />
-            </Valor>
-          </Secundario>
-        )}
-      </Fila>
-    </Block>
+    <Fila>
+      <GrupoTotal>
+        <Total>
+          <Importe monto={disponible} oculto={oculto} />
+        </Total>
+        <Ojo
+          type="button"
+          onClick={onAlternar}
+          aria-label={oculto ? "Mostrar saldo" : "Ocultar saldo"}
+        >
+          <Icono width="20" height="20" />
+        </Ojo>
+      </GrupoTotal>
+      {enCuenta != null && (
+        <Secundario>
+          <Etiqueta>En cuenta</Etiqueta>
+          <Valor>
+            <Importe monto={enCuenta} oculto={oculto} />
+          </Valor>
+        </Secundario>
+      )}
+    </Fila>
   );
 };
 

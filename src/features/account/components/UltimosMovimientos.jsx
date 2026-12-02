@@ -5,10 +5,16 @@ import { hasta } from "src/assets/breakpoints";
 const Bloque = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 8px;
-  padding: 8px;
-  border-radius: ${({ theme }) => theme.radii.card};
-  background-color: ${({ theme }) => theme.colors.neutral[50]};
+  gap: 4px;
+  padding: 24px;
+  border-radius: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.neutral[100]};
+  background: ${({ theme }) => theme.colors.neutral[0]};
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+
+  ${hasta("mobile")} {
+    padding: 20px 16px;
+  }
 `;
 
 const Encabezado = styled.div`
@@ -16,15 +22,15 @@ const Encabezado = styled.div`
   align-items: baseline;
   justify-content: space-between;
   gap: 12px;
-  padding: 4px 12px 0;
 `;
 
 const Titulo = styled.h2`
   margin: 0;
-  color: ${({ theme }) => theme.colors.neutral[500]};
-  font-size: 13px;
-  font-weight: 300;
-  letter-spacing: 0.4px;
+  color: ${({ theme }) => theme.colors.neutral[600]};
+  font-size: 12px;
+  font-weight: 400;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
 `;
 
 const VerTodo = styled.button`
@@ -46,14 +52,8 @@ const Lista = styled.ul`
   flex-direction: column;
   gap: 0;
   margin: 0;
-  padding: 8px 24px;
+  padding: 0;
   list-style: none;
-  border-radius: ${({ theme }) => theme.radii.cardInner};
-  background-color: ${({ theme }) => theme.colors.neutral[0]};
-
-  ${hasta("mobile")} {
-    padding: 8px 16px;
-  }
 `;
 
 const Fila = styled.li`

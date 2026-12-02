@@ -84,7 +84,7 @@ describe("Home", () => {
     expect(await screen.findAllByText("1.500")).toHaveLength(2);
     expect(screen.getAllByText("00")).toHaveLength(2);
     expect(screen.getByText("En cuenta")).toBeTruthy();
-    expect(screen.getByText("Saldo disponible")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pagar" })).toBeTruthy();
   });
 
   it("el CVU y el alias ya no están en la tarjeta: viven en Ver datos", async () => {
@@ -95,9 +95,7 @@ describe("Home", () => {
     await screen.findAllByText("1.500");
     expect(screen.queryByText("0000003100000000000001")).toBeNull();
     expect(screen.queryByText("mi.alias")).toBeNull();
-    expect(
-      screen.getByRole("button", { name: "Ver datos / Recibir" })
-    ).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Alias / CVU" })).toBeTruthy();
   });
 
   it("oculta los dos importes a la vez", async () => {

@@ -1,25 +1,29 @@
 import { useState } from "react";
 import PropTypes from "prop-types";
 import styled from "styled-components";
+import { CardSVG, MovimientosSVG, SendSVG } from "src/assets/SVGLibrarie";
 import { hasta } from "src/assets/breakpoints";
-import { Button } from "src/components/Button";
 import SaldoBloque from "./SaldoBloque";
+import AccionesRapidas from "./AccionesRapidas";
 
-const Columna = styled.section`
+const Card = styled.section`
   display: flex;
   flex-direction: column;
-  gap: 16px;
-`;
-
-const Actions = styled.div`
-  display: flex;
-  flex-wrap: wrap;
-  gap: 12px;
+  gap: 20px;
+  padding: 24px;
+  border-radius: 12px;
+  background: ${({ theme }) => theme.colors.neutral[0]};
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+  border: 1px solid ${({ theme }) => theme.colors.neutral[100]};
 
   ${hasta("mobile")} {
-    flex-direction: column;
-    align-items: stretch;
+    padding: 20px 16px;
   }
+`;
+
+const Divisor = styled.div`
+  height: 1px;
+  background: ${({ theme }) => theme.colors.neutral[100]};
 `;
 
 export const HIDDEN_BALANCE = "$ ********";
@@ -27,36 +31,33 @@ export const HIDDEN_BALANCE = "$ ********";
 const WalletCard = ({ account, onShowDetails, onPay, onGoToPayments }) => {
   const [hidden, setHidden] = useState(false);
 
+  const acciones = [
+    { id: "pagar", label: "Pagar", Icon: SendSVG, onClick: onPay },
+    {
+      id: "movimientos",
+      label: "Movimientos",
+      Icon: MovimientosSVG,
+      onClick: onGoToPayments,
+    },
+    {
+      id: "alias-cvu",
+      label: "Alias / CVU",
+      Icon: CardSVG,
+      onClick: onShowDetails,
+    },
+  ];
+
   return (
-    <Columna>
+    <Card>
       <SaldoBloque
         disponible={account.disponibleFormateado}
         enCuenta={account.saldoFormateado}
         oculto={hidden}
         onAlternar={() => setHidden((prev) => !prev)}
       />
-      <Actions>
-        <Button tone="brand" role="primary" type="button" onClick={onPay}>
-          Pagar
-        </Button>
-        <Button
-          tone="brand"
-          role="secondary"
-          type="button"
-          onClick={onShowDetails}
-        >
-          Ver datos / Recibir
-        </Button>
-        <Button
-          tone="brand"
-          role="secondary"
-          type="button"
-          onClick={onGoToPayments}
-        >
-          Ver pagos
-        </Button>
-      </Actions>
-    </Columna>
+      <Divisor />
+      <AccionesRapidas acciones={acciones} />
+    </Card>
   );
 };
 
