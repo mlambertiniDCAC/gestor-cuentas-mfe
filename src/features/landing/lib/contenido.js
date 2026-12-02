@@ -2,6 +2,8 @@ export const OTORGANTE = "Pedro Genta y CIA S.A";
 
 export const PRODUCTO = "deCampoCréditos";
 
+export const BAJADA_MARCA = "La Cuenta del Productor";
+
 export const HERO = {
   pregunta: "¿Tomaste un crédito?",
   remate: "Tu plata, en tu cuenta",

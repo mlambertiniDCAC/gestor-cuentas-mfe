@@ -3,7 +3,7 @@ import { render, screen, fireEvent } from "@testing-library/react";
 import { ThemeProvider } from "styled-components";
 import { lightTheme } from "../../../assets/themes";
 import LandingPage from "../pages/LandingPage";
-import { BENEFICIOS, HERO, PASOS } from "../lib/contenido";
+import { BAJADA_MARCA, BENEFICIOS, HERO, PASOS } from "../lib/contenido";
 
 const onIngresar = vi.fn();
 const onRegistrarme = vi.fn();
@@ -24,7 +24,7 @@ beforeEach(() => {
 describe("LandingPage", () => {
   it("presenta el producto y lo que hace", () => {
     renderLanding();
-    expect(screen.getAllByText("Cuenta CVU del productor").length).toBe(1);
+    expect(screen.getAllByText(BAJADA_MARCA).length).toBe(1);
     expect(screen.getByText(HERO.pregunta)).toBeTruthy();
     expect(screen.getByText(HERO.remate)).toBeTruthy();
     expect(screen.getAllByText(/Pedro Genta/).length).toBeGreaterThan(0);

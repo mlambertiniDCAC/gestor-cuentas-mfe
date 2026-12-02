@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import styled from "styled-components";
+import { BAJADA_MARCA } from "src/features/landing/lib/contenido";
 
 const Bloque = styled.div`
   display: inline-flex;
@@ -27,10 +28,9 @@ const Logotipo = styled.span`
 
 const Bajada = styled.span`
   margin-top: 2px;
-  font-size: ${({ $chica }) => ($chica ? "9px" : "10px")};
+  font-size: ${({ $chica }) => ($chica ? "11px" : "12px")};
   font-weight: 400;
-  letter-spacing: 1.6px;
-  text-transform: uppercase;
+  letter-spacing: 0.6px;
   color: ${({ theme }) => theme.colors.neutral[500]};
 `;
 
@@ -39,7 +39,7 @@ const Marca = ({ chica = false, centrada = false }) => (
     <Logotipo $chica={chica}>
       <em>de</em>Campo<strong>Créditos</strong>
     </Logotipo>
-    <Bajada $chica={chica}>Cuenta CVU del productor</Bajada>
+    <Bajada $chica={chica}>{BAJADA_MARCA}</Bajada>
   </Bloque>
 );
 
