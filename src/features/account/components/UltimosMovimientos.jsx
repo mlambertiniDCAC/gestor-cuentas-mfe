@@ -79,7 +79,9 @@ const Contraparte = styled.span`
   color: ${({ theme }) => theme.colors.neutral[700]};
   font-size: 15px;
   font-weight: 400;
-  overflow-wrap: anywhere;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const Fecha = styled.span`

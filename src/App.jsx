@@ -21,12 +21,9 @@ import { selectPuedeOperar } from "./features/onboarding/store/onboardingSlice";
 
 const Fondo = styled.div`
   display: flex;
+  align-items: flex-start;
   min-height: 100vh;
   background: ${({ theme }) => theme.colors.neutral[0]};
-
-  ${hasta("tablet")} {
-    flex-direction: column;
-  }
 `;
 
 const Contenido = styled.div`
@@ -41,6 +38,10 @@ const Main = styled.main`
   max-width: 960px;
   margin: 0 auto;
   padding: 24px;
+
+  ${hasta("mobile")} {
+    padding: 16px;
+  }
 `;
 
 const Centered = styled.div`

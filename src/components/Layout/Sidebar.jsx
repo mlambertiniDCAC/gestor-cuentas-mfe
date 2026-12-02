@@ -3,63 +3,122 @@ import styled from "styled-components";
 import { NavLink } from "react-router-dom";
 import { useDispatch } from "react-redux";
 import { HomeSVG, OrdenPagoSVG, SignOutSVG } from "src/assets/SVGLibrarie";
-import { hasta } from "src/assets/breakpoints";
+import {
+  SIDEBAR_COLAPSADO,
+  SIDEBAR_COLAPSADO_CHICO,
+  SIDEBAR_EXPANDIDO,
+  hasta,
+  sidebarExpandido,
+} from "src/assets/breakpoints";
 import Marca from "src/components/Marca";
 import { logout } from "src/features/auth/authSlice";
 
+/**
+ * Sidebar con la misma mecánica que el de dcp-frontend: siempre a la
+ * izquierda, colapsado a solo íconos cuando la pantalla no da para las
+ * etiquetas. Nunca se convierte en una barra superior.
+ */
 const Columna = styled.aside`
   display: flex;
   flex-direction: column;
   flex-shrink: 0;
-  gap: 10px;
-  width: 232px;
+  gap: 8px;
+  width: ${SIDEBAR_COLAPSADO}px;
   min-height: 100vh;
-  padding: 28px 10px 16px;
+  padding: 24px 8px 16px;
   border-right: 1px solid ${({ theme }) => theme.colors.neutral[100]};
   background: ${({ theme }) => theme.colors.neutral[50]};
   position: sticky;
   top: 0;
+  align-self: flex-start;
 
-  ${hasta("tablet")} {
-    position: static;
-    width: 100%;
-    min-height: 0;
-    padding: 12px 16px;
-    border-right: 0;
-    border-bottom: 1px solid ${({ theme }) => theme.colors.neutral[100]};
+  ${hasta("mobile")} {
+    width: ${SIDEBAR_COLAPSADO_CHICO}px;
+    padding: 16px 6px 12px;
+  }
+
+  ${sidebarExpandido} {
+    width: ${SIDEBAR_EXPANDIDO}px;
+    padding: 28px 10px 16px;
   }
 `;
 
 const Logo = styled.div`
-  padding: 0 10px 8px;
+  display: flex;
+  justify-content: center;
+  padding-bottom: 8px;
+
+  ${sidebarExpandido} {
+    justify-content: flex-start;
+    padding: 0 10px 8px;
+  }
+`;
+
+/** Marca compacta para el sidebar colapsado: el logotipo entero no entra. */
+const Isotipo = styled.span`
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: ${({ theme }) => theme.colors.blue[500]};
+  color: ${({ theme }) => theme.colors.neutral[0]};
+  font-size: 14px;
+  font-weight: 900;
+  letter-spacing: -0.5px;
+
+  ${sidebarExpandido} {
+    display: none;
+  }
+`;
+
+const MarcaCompleta = styled.div`
+  display: none;
+
+  ${sidebarExpandido} {
+    display: block;
+  }
 `;
 
 const Menu = styled.nav`
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding: 12px 0;
-
-  ${hasta("tablet")} {
-    flex-direction: row;
-    padding: 8px 0 0;
-  }
+  padding: 8px 0;
 `;
 
-const Item = styled(NavLink)`
+const base = `
   display: flex;
   align-items: center;
+  justify-content: center;
   gap: 10px;
-  height: 40px;
-  padding: 0 10px;
+  height: 44px;
+  padding: 0;
+  border: 0;
   border-radius: 6px;
-  color: ${({ theme }) => theme.colors.neutral[600]};
-  text-decoration: none;
+  background: transparent;
+  font-family: inherit;
   font-size: 15px;
+  text-decoration: none;
+  cursor: pointer;
 
   svg {
     flex-shrink: 0;
   }
+`;
+
+const Etiqueta = styled.span`
+  display: none;
+
+  ${sidebarExpandido} {
+    display: inline;
+  }
+`;
+
+const Item = styled(NavLink)`
+  ${base}
+  color: ${({ theme }) => theme.colors.neutral[600]};
 
   &:hover {
     background: ${({ theme }) => theme.colors.neutral[100]};
@@ -70,49 +129,32 @@ const Item = styled(NavLink)`
     color: ${({ theme }) => theme.colors.lightBlue[500]};
     font-weight: 700;
   }
+
+  ${sidebarExpandido} {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
+`;
+
+const Salir = styled.button`
+  ${base}
+  width: 100%;
+  color: ${({ theme }) => theme.colors.neutral[600]};
+
+  &:hover {
+    background: ${({ theme }) => theme.colors.neutral[100]};
+  }
+
+  ${sidebarExpandido} {
+    justify-content: flex-start;
+    padding: 0 10px;
+  }
 `;
 
 const Pie = styled.div`
   margin-top: auto;
   padding-top: 12px;
   border-top: 1px solid ${({ theme }) => theme.colors.neutral[100]};
-
-  ${hasta("tablet")} {
-    margin-top: 0;
-    border-top: 0;
-    padding-top: 0;
-  }
-`;
-
-const Salir = styled.button`
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  height: 40px;
-  padding: 0 10px;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: ${({ theme }) => theme.colors.neutral[600]};
-  font-family: inherit;
-  font-size: 15px;
-  cursor: pointer;
-
-  &:hover {
-    background: ${({ theme }) => theme.colors.neutral[100]};
-  }
-`;
-
-const Encabezado = styled.div`
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-
-  ${hasta("tablet")} {
-    width: 100%;
-  }
 `;
 
 const ITEMS = [
@@ -125,23 +167,29 @@ const Sidebar = ({ className }) => {
 
   return (
     <Columna className={className}>
-      <Encabezado>
-        <Logo>
+      <Logo>
+        <Isotipo aria-hidden="true">dC</Isotipo>
+        <MarcaCompleta>
           <Marca chica />
-        </Logo>
-      </Encabezado>
+        </MarcaCompleta>
+      </Logo>
       <Menu>
         {ITEMS.map(({ to, label, Icono, exact }) => (
-          <Item key={to} to={to} end={exact}>
+          <Item key={to} to={to} end={exact} title={label} aria-label={label}>
             <Icono width="20" height="20" fill="currentColor" />
-            {label}
+            <Etiqueta>{label}</Etiqueta>
           </Item>
         ))}
       </Menu>
       <Pie>
-        <Salir type="button" onClick={() => dispatch(logout())}>
+        <Salir
+          type="button"
+          onClick={() => dispatch(logout())}
+          title="Cerrar sesión"
+          aria-label="Cerrar sesión"
+        >
           <SignOutSVG width="20" height="20" fill="currentColor" />
-          Cerrar sesión
+          <Etiqueta>Cerrar sesión</Etiqueta>
         </Salir>
       </Pie>
     </Columna>
