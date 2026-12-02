@@ -17,6 +17,13 @@ const buildHabilitadoTexto = (dia, hora) => {
 
 export const adaptAccount = (raw) => {
   const saldo = toAmount(raw.saldo);
+  // saldo_simulado es el saldo real menos las transferencias pendientes, así que
+  // es lo que la persona puede gastar hoy (ms-psp docs/endpoints-responses.md).
+  // La clave no viene en las respuestas de admin: sin ella, disponible = saldo.
+  const disponible =
+    raw.saldo_simulado === undefined || raw.saldo_simulado === null
+      ? saldo
+      : toAmount(raw.saldo_simulado);
   return {
     id: raw.id,
     cuentaIdExterno: raw.cuenta_id_externo,
@@ -32,6 +39,9 @@ export const adaptAccount = (raw) => {
     ),
     saldo,
     saldoFormateado: formatCurrency(saldo),
+    disponible,
+    disponibleFormateado: formatCurrency(disponible),
+    tieneRetenido: disponible !== saldo,
   };
 };
 

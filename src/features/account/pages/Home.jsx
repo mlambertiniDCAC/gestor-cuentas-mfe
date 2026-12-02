@@ -12,6 +12,9 @@ import ActivateCvuCard from "../components/ActivateCvuCard";
 import AccountSelector from "../components/AccountSelector";
 import AccountDetailsFlow from "../components/AccountDetailsFlow";
 import PaymentModal from "src/features/payments/components/PaymentModal/PaymentModal";
+import { fetchMovements } from "src/features/payments/store/paymentsActions";
+import { selectSplitMovements } from "src/features/payments/store/paymentsSlice";
+import UltimosMovimientos from "../components/UltimosMovimientos";
 
 const Column = styled.div`
   display: flex;
@@ -26,12 +29,18 @@ const Home = () => {
     (state) => state.account
   );
   const account = useSelector(selectSelectedAccount);
+  const { history } = useSelector(selectSplitMovements);
+  const movimientosStatus = useSelector((state) => state.payments.status);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
 
   useEffect(() => {
     dispatch(fetchMyAccounts());
   }, [dispatch]);
+
+  useEffect(() => {
+    if (account?.id) dispatch(fetchMovements(account.id));
+  }, [dispatch, account?.id]);
 
   if (status === "idle" || (status === "loading" && !items.length)) {
     return <Skeleton width="100%" height="240px" />;
@@ -75,6 +84,13 @@ const Home = () => {
         onShowDetails={() => setDetailsOpen(true)}
         onPay={() => setPayOpen(true)}
         onGoToPayments={() => navigate("/pagos")}
+      />
+      <UltimosMovimientos
+        movimientos={history}
+        cargando={
+          movimientosStatus === "idle" || movimientosStatus === "loading"
+        }
+        onVerTodo={() => navigate("/pagos")}
       />
       <AccountDetailsFlow
         open={detailsOpen}

@@ -75,25 +75,40 @@ describe("Home", () => {
     openSpy.mockRestore();
   });
 
-  it("shows the wallet with balance, CVU and alias", async () => {
+  it("muestra el disponible grande y el saldo en cuenta al lado", async () => {
     get.mockResolvedValueOnce({
       data: { code: 200, data: [rawAccount(1, "mi.alias")] },
     });
     renderHome();
-    expect(await screen.findByText("$ 1.500,00")).toBeTruthy();
-    expect(screen.getByText("0000003100000000000001")).toBeTruthy();
-    expect(screen.getByText("mi.alias")).toBeTruthy();
-    expect(screen.queryByLabelText("Cuenta")).toBeNull();
+    // El importe se parte en entero y centavos, así que se busca por partes.
+    expect(await screen.findAllByText("1.500")).toHaveLength(2);
+    expect(screen.getAllByText("00")).toHaveLength(2);
+    expect(screen.getByText("En cuenta")).toBeTruthy();
+    expect(screen.getByText("Saldo disponible")).toBeTruthy();
   });
 
-  it("hides the balance on demand", async () => {
+  it("el CVU y el alias ya no están en la tarjeta: viven en Ver datos", async () => {
     get.mockResolvedValueOnce({
       data: { code: 200, data: [rawAccount(1, "mi.alias")] },
     });
     renderHome();
-    await screen.findByText("$ 1.500,00");
+    await screen.findAllByText("1.500");
+    expect(screen.queryByText("0000003100000000000001")).toBeNull();
+    expect(screen.queryByText("mi.alias")).toBeNull();
+    expect(
+      screen.getByRole("button", { name: "Ver datos / Recibir" })
+    ).toBeTruthy();
+  });
+
+  it("oculta los dos importes a la vez", async () => {
+    get.mockResolvedValueOnce({
+      data: { code: 200, data: [rawAccount(1, "mi.alias")] },
+    });
+    renderHome();
+    await screen.findAllByText("1.500");
     fireEvent.click(screen.getByRole("button", { name: "Ocultar saldo" }));
-    expect(screen.getByText("$ ••••••")).toBeTruthy();
+    expect(screen.queryAllByText("1.500")).toHaveLength(0);
+    expect(screen.getAllByText(/\*{8}/)).toHaveLength(2);
   });
 
   it("shows the selector with more than one account", async () => {
