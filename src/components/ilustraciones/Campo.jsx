@@ -1,7 +1,17 @@
 import { useId } from "react";
 import PropTypes from "prop-types";
 
-const Alambrado = ({ alambre }) => (
+export const VACA_ANCHO = 192;
+export const VACA_ALTO = 87;
+
+const Vaca = () => (
+  <g fill="#5A94B9">
+    <path d="M162.785 2C176.785 1 184.785 9 185.785 23L187.785 61C187.785 67 191.785 70 191.785 75C191.785 80 188.785 83 184.785 84C182.785 80 181.785 76 183.785 71C184.785 68 183.785 64 183.785 60L181.785 26C180.785 15 175.785 9 166.785 9L162.785 2Z" />
+    <path d="M53.7846 3C58.7846 0 66.7846 0 76.7846 0H159.785C172.785 0 178.785 7 178.785 20L177.785 50C176.785 59 174.785 67 174.785 76L175.785 87H163.785V69L161.785 55L155.785 56L152.785 72V87H141.785L142.785 70L140.785 58C123.785 61 104.785 61 89.7846 57L85.7846 71V87H74.7846L75.7846 67L73.7846 56L66.7846 54L63.7846 71V87H51.7846L53.7846 67L51.7846 50C45.7846 46 42.7846 46 38.7846 50L32.7846 60C30.7846 64 25.7846 66 19.7846 66L4.78461 64C0.78461 63 -1.21539 59 0.78461 54L6.78461 42C9.78461 36 14.7846 32 19.7846 30C15.7846 27 13.7846 23 13.7846 19C19.7846 17 26.7846 20 30.7846 25C37.7846 24 41.7846 19 44.7846 13C47.7846 8 49.7846 5 53.7846 3Z" />
+  </g>
+);
+
+const Alambrado = ({ alambre, conVaca }) => (
   <>
     <g stroke={`url(#${alambre})`} strokeWidth="2">
       <line x1="0" y1="12" x2="720" y2="12" />
@@ -17,6 +27,11 @@ const Alambrado = ({ alambre }) => (
       <line x1="624" y1="54" x2="624" y2="0" />
       <line x1="696" y1="54" x2="696" y2="0" />
     </g>
+    {conVaca && (
+      <g transform="translate(569 8) scale(0.529)">
+        <Vaca />
+      </g>
+    )}
     <g stroke="#8CC171" strokeWidth="2.5" strokeLinecap="round">
       <path d="M60 54 C59 44.0 55.5 40.0 51 37.6" />
       <path d="M60 54 C61.5 43.0 61 37.0 59.5 34" />
@@ -34,7 +49,10 @@ const Alambrado = ({ alambre }) => (
   </>
 );
 
-Alambrado.propTypes = { alambre: PropTypes.string.isRequired };
+Alambrado.propTypes = {
+  alambre: PropTypes.string.isRequired,
+  conVaca: PropTypes.bool,
+};
 
 const Panel = ({ sombra }) => (
   <>
@@ -130,7 +148,7 @@ export const CampoConCuenta = ({ titulo = "Tu cuenta, en el campo" }) => {
       <ellipse cx="360" cy="150" rx="300" ry="160" fill={`url(#${luz})`} />
 
       <g transform="translate(0 184)">
-        <Alambrado alambre={alambre} />
+        <Alambrado alambre={alambre} conVaca />
       </g>
 
       <path
@@ -201,3 +219,17 @@ export const FranjaDeAlambrado = () => {
     </svg>
   );
 };
+
+export const VacaAngus = ({ titulo = "Vaca" }) => (
+  <svg
+    viewBox={`0 0 ${VACA_ANCHO} ${VACA_ALTO}`}
+    fill="none"
+    role="img"
+    aria-label={titulo}
+    xmlns="http://www.w3.org/2000/svg"
+  >
+    <Vaca />
+  </svg>
+);
+
+VacaAngus.propTypes = { titulo: PropTypes.string };
