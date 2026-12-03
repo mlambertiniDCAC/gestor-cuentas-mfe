@@ -14,7 +14,7 @@ vi.mock("../../../lib/axiosInstance", () => ({
 const { rootReducer } = await import("../../../store/store");
 const { default: Home } = await import("../pages/Home");
 
-const rawAccount = (id, alias) => ({
+const rawAccount = (id, alias, extra = {}) => ({
   id,
   cuenta_id_externo: `ext-${id}`,
   cuit: "20445609103",
@@ -28,6 +28,7 @@ const rawAccount = (id, alias) => ({
     habilitado_hora: null,
   },
   saldo: "1500",
+  ...extra,
 });
 
 const renderHome = () => {
@@ -75,16 +76,28 @@ describe("Home", () => {
     openSpy.mockRestore();
   });
 
-  it("muestra el disponible grande y el saldo en cuenta al lado", async () => {
+  it("el número grande es el saldo de la cuenta, no el simulado", async () => {
+    get.mockResolvedValueOnce({
+      data: {
+        code: 200,
+        data: [rawAccount(1, "mi.alias", { saldo_simulado: "1200" })],
+      },
+    });
+    renderHome();
+    // El importe se parte en entero y centavos, así que se busca por partes.
+    expect(await screen.findByText("1.500")).toBeTruthy();
+    expect(screen.getByText("1.200")).toBeTruthy();
+    expect(screen.getByText("Disponible")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Pagar" })).toBeTruthy();
+  });
+
+  it("sin pagos pendientes no repite el mismo número dos veces", async () => {
     get.mockResolvedValueOnce({
       data: { code: 200, data: [rawAccount(1, "mi.alias")] },
     });
     renderHome();
-    // El importe se parte en entero y centavos, así que se busca por partes.
-    expect(await screen.findAllByText("1.500")).toHaveLength(2);
-    expect(screen.getAllByText("00")).toHaveLength(2);
-    expect(screen.getByText("En cuenta")).toBeTruthy();
-    expect(screen.getByRole("button", { name: "Pagar" })).toBeTruthy();
+    expect(await screen.findAllByText("1.500")).toHaveLength(1);
+    expect(screen.queryByText("Disponible")).toBeNull();
   });
 
   it("el CVU no está en la tarjeta: vive en Ver datos", async () => {
@@ -116,7 +129,10 @@ describe("Home", () => {
 
   it("oculta los dos importes a la vez", async () => {
     get.mockResolvedValueOnce({
-      data: { code: 200, data: [rawAccount(1, "mi.alias")] },
+      data: {
+        code: 200,
+        data: [rawAccount(1, "mi.alias", { saldo_simulado: "1200" })],
+      },
     });
     renderHome();
     await screen.findAllByText("1.500");

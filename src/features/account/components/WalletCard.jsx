@@ -124,8 +124,10 @@ const WalletCard = ({ account, onShowDetails, onPay, onGoToPayments }) => {
       </Cabecera>
       <CardInterna>
         <SaldoBloque
-          disponible={account.disponibleFormateado}
-          enCuenta={account.saldoFormateado}
+          total={account.saldoFormateado}
+          disponible={
+            account.tieneRetenido ? account.disponibleFormateado : null
+          }
           oculto={hidden}
           onAlternar={() => setHidden((prev) => !prev)}
         />
@@ -140,6 +142,7 @@ WalletCard.propTypes = {
   account: PropTypes.shape({
     saldoFormateado: PropTypes.string,
     disponibleFormateado: PropTypes.string,
+    tieneRetenido: PropTypes.bool,
     alias: PropTypes.string,
   }).isRequired,
   onShowDetails: PropTypes.func.isRequired,

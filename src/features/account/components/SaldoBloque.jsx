@@ -74,6 +74,12 @@ const Etiqueta = styled.span`
   font-weight: 400;
 `;
 
+const Aclaracion = styled.span`
+  color: ${({ theme }) => theme.colors.neutral[400]};
+  font-size: 12px;
+  font-weight: 400;
+`;
+
 const Valor = styled.span`
   color: ${({ theme }) => theme.colors.neutral[700]};
   font-size: 16px;
@@ -98,14 +104,14 @@ Importe.propTypes = {
   oculto: PropTypes.bool,
 };
 
-const SaldoBloque = ({ disponible, enCuenta, oculto, onAlternar }) => {
+const SaldoBloque = ({ total, disponible, oculto, onAlternar }) => {
   const Icono = oculto ? EyeClosed : EyeOpen;
 
   return (
     <Fila>
       <GrupoTotal>
         <Total>
-          <Importe monto={disponible} oculto={oculto} />
+          <Importe monto={total} oculto={oculto} />
         </Total>
         <Ojo
           type="button"
@@ -115,12 +121,15 @@ const SaldoBloque = ({ disponible, enCuenta, oculto, onAlternar }) => {
           <Icono width="20" height="20" />
         </Ojo>
       </GrupoTotal>
-      {enCuenta != null && (
+      {disponible != null && (
         <Secundario>
-          <Etiqueta>En cuenta</Etiqueta>
+          <Etiqueta>Disponible</Etiqueta>
           <Valor>
-            <Importe monto={enCuenta} oculto={oculto} />
+            <Importe monto={disponible} oculto={oculto} />
           </Valor>
+          <Aclaracion>
+            El resto está comprometido en pagos pendientes
+          </Aclaracion>
         </Secundario>
       )}
     </Fila>
@@ -128,8 +137,8 @@ const SaldoBloque = ({ disponible, enCuenta, oculto, onAlternar }) => {
 };
 
 SaldoBloque.propTypes = {
+  total: PropTypes.string,
   disponible: PropTypes.string,
-  enCuenta: PropTypes.string,
   oculto: PropTypes.bool.isRequired,
   onAlternar: PropTypes.func.isRequired,
 };
