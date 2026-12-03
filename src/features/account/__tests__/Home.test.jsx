@@ -87,15 +87,31 @@ describe("Home", () => {
     expect(screen.getByRole("button", { name: "Pagar" })).toBeTruthy();
   });
 
-  it("el CVU y el alias ya no están en la tarjeta: viven en Ver datos", async () => {
+  it("el CVU no está en la tarjeta: vive en Ver datos", async () => {
     get.mockResolvedValueOnce({
       data: { code: 200, data: [rawAccount(1, "mi.alias")] },
     });
     renderHome();
     await screen.findAllByText("1.500");
     expect(screen.queryByText("0000003100000000000001")).toBeNull();
-    expect(screen.queryByText("mi.alias")).toBeNull();
     expect(screen.getByRole("button", { name: "Alias / CVU" })).toBeTruthy();
+  });
+
+  it("la cabecera de la tarjeta nombra la cuenta por su alias", async () => {
+    get.mockResolvedValueOnce({
+      data: { code: 200, data: [rawAccount(1, "mi.alias")] },
+    });
+    renderHome();
+    expect(await screen.findByText("mi.alias")).toBeTruthy();
+    expect(screen.getByText("SALDO ·")).toBeTruthy();
+  });
+
+  it("sin alias la tarjeta no muestra el CVU en la cabecera", async () => {
+    get.mockResolvedValueOnce({
+      data: { code: 200, data: [rawAccount(1, null)] },
+    });
+    renderHome();
+    expect(await screen.findByText("Mi cuenta CVU")).toBeTruthy();
   });
 
   it("oculta los dos importes a la vez", async () => {
@@ -109,17 +125,16 @@ describe("Home", () => {
     expect(screen.getAllByText(/\*{8}/)).toHaveLength(2);
   });
 
-  it("shows the selector with more than one account", async () => {
+  it("el selector de cuenta ya no vive en la Home, sino en la cabecera", async () => {
     get.mockResolvedValueOnce({
       data: {
         code: 200,
         data: [rawAccount(1, "uno.alias"), rawAccount(2, "dos.alias")],
       },
     });
-    const store = renderHome();
-    const select = await screen.findByLabelText("Cuenta");
-    fireEvent.change(select, { target: { value: "ext-2" } });
-    expect(store.getState().account.selectedId).toBe("ext-2");
+    renderHome();
+    await screen.findAllByText("1.500");
+    expect(screen.queryByLabelText("Cuenta")).toBeNull();
   });
 
   it("offers a retry on errors", async () => {
