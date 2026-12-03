@@ -212,7 +212,9 @@ describe("fetchStepConfig", () => {
     expect(get).toHaveBeenCalledWith("/v1/onboarding/compliance/steps", {
       params: { flujo: "alta_cvu_pf", step: 1 },
     });
-    expect(store.getState().alta.campos.step_1).toHaveProperty("ocupacion");
+    expect(store.getState().alta.campos["PF:step_1"]).toHaveProperty(
+      "ocupacion"
+    );
   });
 
   it("los documentos se piden filtrados por tipo societario", async () => {
@@ -350,7 +352,9 @@ describe("volver a un paso ya completado", () => {
     await store.dispatch(
       fetchStepConfig({ condicionLegal: "PF", step: "step_1" })
     );
-    expect(store.getState().alta.campos.step_1).toHaveProperty("ocupacion");
+    expect(store.getState().alta.campos["PF:step_1"]).toHaveProperty(
+      "ocupacion"
+    );
 
     store.dispatch(irAPaso("step_0"));
     post.mockResolvedValueOnce({
@@ -360,11 +364,11 @@ describe("volver a un paso ya completado", () => {
 
     expect(store.getState().alta).toMatchObject({
       condicionLegal: "PJ",
-      campos: {},
       formValues: {},
       tipoSocietario: null,
       completados: ["step_0"],
     });
+    expect(store.getState().alta.campos["PJ:step_1"]).toBeUndefined();
     expect(selectPasoActual(store.getState())).toBe("step_1");
   });
 

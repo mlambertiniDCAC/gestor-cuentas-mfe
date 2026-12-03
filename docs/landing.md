@@ -26,3 +26,42 @@ angosta con dos márgenes vacíos, aunque los tamaños sean los correctos. Con l
 pantalla se llena de punta a punta y el ojo ve secciones, no sobrantes.
 
 Es también lo que hace innecesarios los filetes entre secciones: el cambio de fondo ya separa.
+
+## La ilustración del hero
+
+El hero cierra con una ilustración vectorial propia, `components/ilustraciones/Campo.jsx`. No
+es una imagen: son vectores inline, así que pesa unos pocos KB, no pixela en ninguna pantalla
+y no suma un pedido más a la carga de la landing.
+
+Qué cuenta, de izquierda a derecha: la línea punteada que sube desde el alambrado es el
+crédito que entra, y termina en el panel blanco, que es la cuenta —billetera, saldo, los
+cuatro bloques del CVU y el estado en verde—. El fondo es un alambrado de campo, que es lo
+que el titular de la página no dice y la ilustración sí: quién es el que toma el crédito.
+
+**Por qué no hay texto adentro.** El panel es todo barras y bloques, sin un solo número. Un
+saldo de mentira en la landing es una promesa, y además ataría la pieza a un contexto: así
+sirve igual en cualquier pantalla, y no depende de que cargue ninguna tipografía.
+
+### Las piezas sueltas
+
+El archivo exporta tres cosas, para que la ilustración no sea un cuadro único:
+
+| Export | Qué es | Dónde sirve |
+|---|---|---|
+| `CampoConCuenta` | la escena completa | el hero |
+| `PanelDeCuenta` | solo el panel blanco | un estado vacío, o un bloque que hable de la cuenta |
+| `FranjaDeAlambrado` | solo el alambrado | un separador decorativo entre bandas |
+
+Los ids de los degradés y del filtro de sombra salen de `useId()`: si dos piezas conviven en
+la misma pantalla, no se pisan.
+
+### Los colores van escritos, no salen del theme
+
+Los hex de la ilustración son los mismos valores de `assets/themes.js`, pero escritos a mano.
+Es a propósito: la pieza tiene que ser idéntica al SVG que vive en Figma, y un color que se
+resuelve en runtime no se puede exportar. Si cambia la paleta de marca, esta ilustración es
+uno de los lugares que hay que tocar a mano.
+
+La copia editable está en Figma, en el archivo **deCampoCréditos — Ilustraciones**, con la
+escena y las dos piezas como vectores sueltos. Figma es para rediseñarla; lo que se publica es
+el componente.

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { useDispatch, useSelector } from "react-redux";
 import { Button } from "src/components/Button";
@@ -27,9 +27,11 @@ import {
   CONDICION_LEGAL,
   STEP,
   cabeceraDe,
+  claveDeCampos,
   pasoSiguienteDe,
   pasosDe,
   pasosDelTimeline,
+  pedidoDeCampos,
 } from "../lib/flujos";
 import CamposDelPaso from "../components/CamposDelPaso";
 import DocumentosDelPaso from "../components/DocumentosDelPaso";
@@ -156,48 +158,49 @@ const AltaPage = ({ sujetoId }) => {
       dispatch(irAPaso(STEP.DOS));
   }, [dispatch, volvioDeValidacion, condicionLegal]);
 
-  const camposDelPaso = paso ? campos[paso] : null;
+  const pedidoDelPaso = useMemo(
+    () => (paso ? pedidoDeCampos(condicionLegal, paso, tipoSocietario) : null),
+    [condicionLegal, paso, tipoSocietario]
+  );
+  const camposDelPaso = pedidoDelPaso
+    ? campos[claveDeCampos(pedidoDelPaso)]
+    : null;
   const guardadosDelPaso = useMemo(
     () => (paso ? formValues[paso] : null),
     [formValues, paso]
   );
 
   useEffect(() => {
-    if ((!draftCargado && sujetoId) || !paso || camposDelPaso) return;
-    dispatch(
-      fetchStepConfig({
-        condicionLegal,
-        step: paso,
-        tipoSocietario: paso === STEP.DOS ? tipoSocietario : undefined,
-      })
-    );
-  }, [
-    dispatch,
-    draftCargado,
-    paso,
-    camposDelPaso,
-    condicionLegal,
-    tipoSocietario,
-    sujetoId,
-  ]);
+    if ((!draftCargado && sujetoId) || !pedidoDelPaso || camposDelPaso) return;
+    dispatch(fetchStepConfig(pedidoDelPaso));
+  }, [dispatch, draftCargado, pedidoDelPaso, camposDelPaso, sujetoId]);
 
-  const pasoSiguiente = paso ? pasoSiguienteDe(condicionLegal, paso) : null;
-  const siguienteSeAnticipa = Boolean(
-    pasoSiguiente &&
-    (pasoSiguiente !== STEP.DOS || condicionLegal === CONDICION_LEGAL.PF)
-  );
+  const anticipados = useMemo(() => {
+    if (!camposDelPaso || !paso) return [];
+    if (paso === STEP.CERO)
+      return Object.values(CONDICION_LEGAL).map((condicion) =>
+        pedidoDeCampos(condicion, STEP.UNO)
+      );
+    if (!condicionLegal) return [];
+    const siguiente = pasoSiguienteDe(condicionLegal, paso);
+    const faltaElTipo =
+      siguiente === STEP.DOS &&
+      condicionLegal === CONDICION_LEGAL.PJ &&
+      !tipoSocietario;
+    if (!siguiente || faltaElTipo) return [];
+    return [pedidoDeCampos(condicionLegal, siguiente, tipoSocietario)];
+  }, [camposDelPaso, paso, condicionLegal, tipoSocietario]);
+
+  const yaAnticipados = useRef(new Set());
 
   useEffect(() => {
-    if (!camposDelPaso || !siguienteSeAnticipa || campos[pasoSiguiente]) return;
-    dispatch(fetchStepConfig({ condicionLegal, step: pasoSiguiente }));
-  }, [
-    dispatch,
-    camposDelPaso,
-    campos,
-    siguienteSeAnticipa,
-    pasoSiguiente,
-    condicionLegal,
-  ]);
+    anticipados.forEach((pedido) => {
+      const clave = claveDeCampos(pedido);
+      if (campos[clave] || yaAnticipados.current.has(clave)) return;
+      yaAnticipados.current.add(clave);
+      dispatch(fetchStepConfig(pedido));
+    });
+  }, [dispatch, anticipados, campos]);
 
   useEffect(() => {
     if (camposDelPaso)
@@ -220,14 +223,7 @@ const AltaPage = ({ sujetoId }) => {
 
   const salir = () => dispatch(logout());
 
-  const reintentarPaso = () =>
-    dispatch(
-      fetchStepConfig({
-        condicionLegal,
-        step: paso,
-        tipoSocietario: paso === STEP.DOS ? tipoSocietario : undefined,
-      })
-    );
+  const reintentarPaso = () => dispatch(fetchStepConfig(pedidoDelPaso));
 
   if (!camposDelPaso && camposStatus === "failed") {
     return (

@@ -4,6 +4,7 @@ import { desde, hasta } from "src/assets/breakpoints";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import Marca from "src/components/Marca";
+import { CampoConCuenta } from "src/components/ilustraciones/Campo";
 import {
   MovimientosSVG,
   OutlineWalletSVG,
@@ -105,7 +106,24 @@ const Hero = styled.section`
 
   ${desde("desktop")} {
     gap: 32px;
-    padding: 104px 0 88px;
+    padding: 96px 0 56px;
+  }
+`;
+
+const Ilustracion = styled.div`
+  width: 100%;
+  max-width: 820px;
+  margin-top: 8px;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  ${hasta("mobile")} {
+    max-width: 420px;
+    margin-top: 0;
   }
 `;
 
@@ -381,6 +399,9 @@ const LandingPage = ({ onIngresar, onRegistrarme }) => (
               Ya tengo cuenta
             </Button>
           </Acciones>
+          <Ilustracion>
+            <CampoConCuenta titulo="Una cuenta CVU para la plata de tus créditos" />
+          </Ilustracion>
         </Hero>
       </Ancho>
     </BandaHero>
