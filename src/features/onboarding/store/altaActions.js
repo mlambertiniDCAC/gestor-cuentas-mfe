@@ -2,7 +2,13 @@ import { createAsyncThunk } from "@reduxjs/toolkit";
 import axiosInstance from "src/lib/axiosInstance";
 import { unwrap } from "src/lib/apiResponse";
 import { getApiErrorMessage } from "src/lib/apiError";
-import { configDe, FLUJO_POR_CONDICION, STEP, TIPO_FLUJO } from "../lib/flujos";
+import {
+  claveDeCampos,
+  configDe,
+  FLUJO_POR_CONDICION,
+  STEP,
+  TIPO_FLUJO,
+} from "../lib/flujos";
 
 const rutaDraft = (sujetoId) =>
   `/v1/onboarding/compliance/${encodeURIComponent(sujetoId)}/draft`;
@@ -25,7 +31,10 @@ export const fetchStepConfig = createAsyncThunk(
       const campos = unwrap(response);
       const esMapa =
         campos && typeof campos === "object" && !Array.isArray(campos);
-      return { step, campos: esMapa ? campos : {} };
+      return {
+        clave: claveDeCampos({ condicionLegal, step, tipoSocietario }),
+        campos: esMapa ? campos : {},
+      };
     } catch (error) {
       return rejectWithValue({ message: getApiErrorMessage(error) });
     }

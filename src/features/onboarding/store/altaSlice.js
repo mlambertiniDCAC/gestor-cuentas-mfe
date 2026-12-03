@@ -73,7 +73,7 @@ const altaSlice = createSlice({
         state.camposStatus = "succeeded";
         state.campos = {
           ...state.campos,
-          [action.payload.step]: action.payload.campos,
+          [action.payload.clave]: action.payload.campos,
         };
       })
       .addCase(fetchStepConfig.rejected, (state) => {
@@ -89,8 +89,10 @@ const altaSlice = createSlice({
           action.payload.condicionLegal,
           STEP.CERO
         );
-        if (action.payload.condicionLegal !== state.condicionLegal) {
-          state.campos = {};
+        if (
+          state.condicionLegal &&
+          action.payload.condicionLegal !== state.condicionLegal
+        ) {
           state.formValues = {};
           state.tipoSocietario = null;
         }

@@ -291,6 +291,30 @@ describe("alta de persona física", () => {
     expect(screen.getByText("T\u00e9rminos y condiciones")).toBeTruthy();
   });
 
+  it("desde el paso 0 anticipa el paso 1 de las dos condiciones legales", async () => {
+    responder({
+      "steps:alta_cvu:0": CAMPOS_STEP_0,
+      draft: draft([], {}),
+      sujetos: [{ sujetoId: REF_EXTERNA, estado: "en_progreso" }],
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("El titular es:");
+
+    for (const flujo of ["alta_cvu_pf", "alta_cvu_pj"]) {
+      await waitFor(() =>
+        expect(get).toHaveBeenCalledWith(
+          expect.stringContaining("/steps"),
+          expect.objectContaining({
+            params: expect.objectContaining({ flujo, step: 1 }),
+          })
+        )
+      );
+    }
+  });
+
   it("mientras se mira un paso ya se pide la config del siguiente", async () => {
     responder({
       "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,

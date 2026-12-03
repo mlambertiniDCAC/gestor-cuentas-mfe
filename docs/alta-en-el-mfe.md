@@ -271,9 +271,25 @@ el formulario desaparecer y volver a cada "Continuar":
   paso, así que el siguiente arrancaba vacío. `AltaPage` ahora pide la config del paso
   siguiente mientras la persona mira el actual: cuando aprieta "Continuar" ya está cacheada.
 
-  La anticipación se saltea un caso: el `step_2` de una jurídica, cuya config depende del
-  `tipo_societario` que recién se elige en el paso anterior. Pedirlo antes cachearía la lista
-  de documentos equivocada.
+  El paso 0 es el caso interesante, porque todavía no se sabe la condición legal y es
+  justamente el salto que más se nota. Ahí se anticipan **las dos**: el paso 1 de física y el
+  de jurídica. Sea cual sea la que elija, ya está.
+
+  La anticipación se saltea un solo caso: el `step_2` de una jurídica mientras no haya
+  `tipo_societario`, porque la lista de documentos depende de él y recién se elige en el paso
+  anterior.
+
+### La cache de campos se indexa por flujo, no por paso
+
+Para poder tener las dos condiciones cacheadas a la vez, `alta.campos` dejó de estar indexado
+por `step` y pasó a estarlo por `claveDeCampos()` — `PF:step_1`, `PJ:step_2:SOCH`, `base:step_0`.
+`pedidoDeCampos()` arma el pedido y la clave de la misma fuente, así que no pueden discrepar.
+
+Eso además corrige algo que antes se tapaba a mano: `iniciarAlta` borraba toda la cache cuando
+la persona cambiaba de condición legal, para que los campos de una no se filtraran a la otra.
+Con la clave por flujo no hay nada que borrar, y dos respuestas que vuelven desordenadas ya no
+pueden pisarse. Lo que sí se sigue descartando al cambiar de condición son los `formValues` y
+el `tipo_societario`: eso es dato cargado, no configuración.
 
 Lo que quede por cargar ya no borra la pantalla: el link de salida, el Timeline y la cabecera
 de la card se quedan quietos y el `Skeleton` ocupa solo el cuerpo (`PantallaDelAlta`).

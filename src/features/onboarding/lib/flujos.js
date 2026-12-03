@@ -26,6 +26,19 @@ const CONFIG_STEP_NUMERO = {
   [STEP.FINAL]: 3,
 };
 
+/**
+ * Los campos de un paso dependen del flujo y, en el paso 2 de una jurídica,
+ * del tipo societario: por eso el pedido y su clave de cache se arman juntos.
+ */
+export const pedidoDeCampos = (condicionLegal, step, tipoSocietario) => ({
+  condicionLegal,
+  step,
+  tipoSocietario: step === STEP.DOS ? tipoSocietario : undefined,
+});
+
+export const claveDeCampos = ({ condicionLegal, step, tipoSocietario }) =>
+  [condicionLegal ?? "base", step, tipoSocietario].filter(Boolean).join(":");
+
 export const configDe = (condicionLegal, step) => ({
   flujo: CONFIG_FLUJO_POR_CONDICION[condicionLegal] ?? "alta_cvu",
   step: CONFIG_STEP_NUMERO[step],
