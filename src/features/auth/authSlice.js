@@ -79,9 +79,11 @@ const authSlice = createSlice({
         state.sesionEnOnboarding = false;
       })
       .addCase(registrar.fulfilled, (state, action) => {
-        const { token } = action.payload;
+        const { token, sujetoId } = action.payload;
         authStorage.setToken(token);
+        authStorage.setSujetoId(sujetoId ?? null);
         state.token = token;
+        state.sujetoId = sujetoId ?? null;
         state.status = "idle";
         state.error = null;
         state.needsOnboarding = false;

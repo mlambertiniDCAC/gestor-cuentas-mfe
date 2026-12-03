@@ -2,8 +2,6 @@ import { useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { useDispatch, useSelector } from "react-redux";
 import { Button } from "src/components/Button";
-import { InputForm } from "src/components/Form/InputForm";
-import { FormSection } from "src/components/Form/FormSection";
 import InfoAlert from "src/components/common/InfoAlert";
 import Timeline from "src/components/Timeline/Timeline";
 import WizardStepCard from "src/components/WizardStepCard/WizardStepCard";
@@ -41,7 +39,6 @@ import {
   valoresARegulaciones,
 } from "../lib/presentacion";
 import { Columna, Wrapper } from "../components/FormCard";
-import { esCuitValido, refExternaDeCuit } from "../lib/refExterna";
 import { PARAM_RETORNO, irAValidacion, retornoDe } from "../lib/identidad";
 import { limpiarDeLaQuery, queryActual } from "src/lib/navegar";
 
@@ -102,10 +99,8 @@ const AltaPage = ({ sujetoId }) => {
   const [archivos, setArchivos] = useState({});
   const [omitidos, setOmitidos] = useState({});
   const [faltaAlgo, setFaltaAlgo] = useState(false);
-  const [cuit, setCuit] = useState("");
   const [errorDeSalida, setErrorDeSalida] = useState(null);
   const [retorno] = useState(() => retornoDe(queryActual()));
-  const pideCuit = !sujetoId && paso === STEP.CERO;
   const esPasoDeIdentidad =
     paso === STEP.DOS && condicionLegal === CONDICION_LEGAL.PF;
 
@@ -235,10 +230,7 @@ const AltaPage = ({ sujetoId }) => {
     }
     if (paso === STEP.CERO) {
       dispatch(
-        iniciarAlta({
-          sujetoId: sujetoId ?? refExternaDeCuit(cuit),
-          condicionLegal: valores.condicion_legal,
-        })
+        iniciarAlta({ sujetoId, condicionLegal: valores.condicion_legal })
       ).then((accion) => {
         if (accion.meta.requestStatus === "fulfilled") dispatch(fetchSujetos());
       });
@@ -275,8 +267,7 @@ const AltaPage = ({ sujetoId }) => {
 
   const sinElegir =
     paso === STEP.CERO &&
-    (!Object.values(CONDICION_LEGAL).includes(valores.condicion_legal) ||
-      (pideCuit && !esCuitValido(cuit)));
+    !Object.values(CONDICION_LEGAL).includes(valores.condicion_legal);
   const sinAceptar =
     paso === STEP.FINAL && !valores.terminos_condiciones_aceptado;
   const sinRegular =
@@ -304,23 +295,6 @@ const AltaPage = ({ sujetoId }) => {
             subtitle={cabecera.bajada}
           />
           <WizardStepCard.Body gap={24}>
-            {pideCuit && (
-              <FormSection title="CUIT o CUIL del titular">
-                <InputForm
-                  type="cuit"
-                  name="cuit"
-                  placeholder="20-12345678-9"
-                  value={cuit}
-                  enabledBorder
-                  onChange={(campo, valor) => setCuit(valor)}
-                  error={
-                    cuit !== "" && !esCuitValido(cuit)
-                      ? "El CUIT o CUIL no es válido"
-                      : undefined
-                  }
-                />
-              </FormSection>
-            )}
             {esPasoDeIdentidad ? (
               <ValidacionIdentidad
                 validada={identidad.validada}
@@ -396,7 +370,7 @@ const AltaPage = ({ sujetoId }) => {
 };
 
 AltaPage.propTypes = {
-  sujetoId: PropTypes.string,
+  sujetoId: PropTypes.string.isRequired,
 };
 
 export default AltaPage;

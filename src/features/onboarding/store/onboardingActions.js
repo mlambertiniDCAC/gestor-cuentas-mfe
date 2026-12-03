@@ -15,19 +15,18 @@ export const adaptSujetos = (payload) => {
 
 export const registrar = createAsyncThunk(
   "onboarding/registrar",
-  async ({ mail, nombre, apellido, sujetoId }, { rejectWithValue }) => {
+  async ({ mail, nombre, apellido }, { rejectWithValue }) => {
     try {
-      const response = await axiosInstance.post("/v1/auth/onboarding", {
+      const response = await axiosInstance.post("/v1/registro", {
         mail,
-        sujetoId,
         nombre,
         apellido,
       });
-      return response.data;
+      return unwrap(response);
     } catch (error) {
       return rejectWithValue({
         message: getApiErrorMessage(error),
-        sujetoAjeno: error?.response?.status === 403,
+        mailAjeno: error?.response?.status === 403,
       });
     }
   }
