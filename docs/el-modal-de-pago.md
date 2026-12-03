@@ -8,6 +8,14 @@ después a quién, después cuándo, y lo opcional recién si alguien lo pide.
 Es el único campo sin borde propio: vive dentro de una caja gris con el signo `$` al lado, a
 32px. Es lo primero que mira la persona y lo primero que decide.
 
+Se escribe con los puntos de mil puestos mientras se tipea: un millón doscientos mil se lee
+`1.200.000`, no `1200000`. El formulario guarda el número crudo (`"1200000.5"`) y el campo se
+ocupa solo de cómo se ve, así que ni el schema ni el payload saben de formato. La coma
+sobrevive mientras se escriben los centavos, que es lo que rompe la mayoría de estos campos.
+
+Tampoco es `type="number"`: esos traen las flechitas del spinner y no dejan formatear. Es un
+`text` con `inputMode="decimal"`, que en el teléfono abre el teclado numérico igual.
+
 ## El destino es un solo campo
 
 Antes había dos radios, "Alias" y "CBU / CVU", y elegir uno **solo cambiaba la etiqueta del

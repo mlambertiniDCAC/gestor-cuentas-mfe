@@ -6,6 +6,7 @@ import { Button } from "src/components/Button";
 import { InfoMessage } from "src/components/common/InfoMessage";
 import { Typography } from "src/components/Typography";
 import CampoFecha from "src/components/Form/CampoFecha";
+import CampoMonto from "src/components/Form/CampoMonto";
 import { hasta } from "src/assets/breakpoints";
 import {
   buildPaymentSchema,
@@ -57,46 +58,6 @@ const Fila = styled.div`
 
   ${hasta("tablet")} {
     grid-template-columns: 1fr;
-  }
-`;
-
-/**
- * El monto es lo primero y lo más grande: es un pago, no un formulario. El
- * signo va dentro de la caja y el input no tiene borde propio.
- */
-const CajaMonto = styled.div`
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 0 18px;
-  border-radius: 12px;
-  border: 1px solid ${({ theme }) => theme.colors.neutral[200]};
-  background: ${({ theme }) => theme.colors.neutral[50]};
-
-  &:focus-within {
-    border-color: ${({ theme }) => theme.colors.lightBlue[500]};
-    background: ${({ theme }) => theme.colors.neutral[0]};
-  }
-
-  span {
-    color: ${({ theme }) => theme.colors.neutral[500]};
-    font-size: 28px;
-    font-weight: 300;
-  }
-
-  input {
-    height: 72px;
-    padding: 0;
-    border: 0;
-    background: transparent;
-    font-size: 32px;
-    font-weight: 700;
-    letter-spacing: -1px;
-    color: ${({ theme }) => theme.colors.neutral[700]};
-  }
-
-  input:focus {
-    border: 0;
   }
 `;
 
@@ -188,17 +149,11 @@ const PaymentForm = ({
           <Cuerpo>
             <Bloque>
               <Rotulo>¿Cuánto querés pagar?</Rotulo>
-              <CajaMonto>
-                <span>$</span>
-                <Field
-                  name="monto"
-                  type="number"
-                  min="0"
-                  step="0.01"
-                  placeholder="0,00"
-                  aria-label="Monto"
-                />
-              </CajaMonto>
+              <CampoMonto
+                etiqueta="Monto"
+                valor={values.monto}
+                onCambiar={(monto) => setFieldValue("monto", monto)}
+              />
               <ErrorText name="monto" />
             </Bloque>
 

@@ -15,19 +15,25 @@ import {
   buildCreatePayload,
 } from "./paymentsAdapters";
 
-const withApiError =
-  (fn, onError) =>
-  async (arg, { rejectWithValue }) => {
-    try {
-      return await fn(arg);
-    } catch (error) {
-      onError?.(error, arg);
-      return rejectWithValue(getApiErrorMessage(error), {
-        motivo: getPermissionMotivo(error),
-        forbidden: isForbidden(error),
-      });
-    }
-  };
+const withApiError = (fn, onError) => async (arg, thunkAPI) => {
+  const { rejectWithValue } = thunkAPI;
+  try {
+    return await fn(arg, thunkAPI);
+  } catch (error) {
+    onError?.(error, arg);
+    return rejectWithValue(getApiErrorMessage(error), {
+      motivo: getPermissionMotivo(error),
+      forbidden: isForbidden(error),
+    });
+  }
+};
+
+/**
+ * Autorizar, cancelar y el lote cuelgan del sujeto, no del movimiento suelto:
+ * el gateway valida contra la sesión que el sujeto del path sea de uno.
+ */
+const movimientosDelSujeto = (getState) =>
+  `/v1/sujetos/${encodeURIComponent(getState().auth.sujetoId)}/movimientos`;
 
 export const fetchMotivos = createAsyncThunk(
   "payments/fetchMotivos",
@@ -52,7 +58,7 @@ export const createPayment = createAsyncThunk(
   "payments/create",
   withApiError(async ({ values, cuentaCvuId }) => {
     const response = await axiosInstance.post(
-      "/v1/movimientos",
+      "/v1/transferencias",
       buildCreatePayload(values, cuentaCvuId)
     );
     return adaptCreateResult(unwrap(response));
@@ -62,9 +68,11 @@ export const createPayment = createAsyncThunk(
 export const authorizePayment = createAsyncThunk(
   "payments/authorize",
   withApiError(
-    async (id) => {
+    async (id, { getState }) => {
       trackEvent(TRACKING_EVENTS.authorizeClick());
-      await axiosInstance.post(`/v1/movimientos/${id}/autorizar`);
+      await axiosInstance.post(
+        `${movimientosDelSujeto(getState)}/${id}/autorizar`
+      );
       trackEvent(TRACKING_EVENTS.paymentReleased());
       return id;
     },
@@ -80,10 +88,10 @@ export const authorizePayment = createAsyncThunk(
 
 export const authorizeBatch = createAsyncThunk(
   "payments/authorizeBatch",
-  withApiError(async (ids) => {
+  withApiError(async (ids, { getState }) => {
     trackEvent(TRACKING_EVENTS.authorizeClick());
     const response = await axiosInstance.post(
-      "/v1/movimientos/autorizar/batch",
+      `${movimientosDelSujeto(getState)}/autorizar/batch`,
       { ids }
     );
     const result = adaptBatchResult(unwrap(response));
@@ -99,8 +107,10 @@ export const authorizeBatch = createAsyncThunk(
 
 export const cancelPayment = createAsyncThunk(
   "payments/cancel",
-  withApiError(async (id) => {
-    await axiosInstance.post(`/v1/movimientos/${id}/cancelar`);
+  withApiError(async (id, { getState }) => {
+    await axiosInstance.post(
+      `${movimientosDelSujeto(getState)}/${id}/cancelar`
+    );
     return id;
   })
 );

@@ -203,7 +203,7 @@ describe("paymentsAdapters", () => {
       motivo: "TRANSFERENCIA",
       metodoDePago: 1,
       motivoPago: "VAR",
-      detalle: "x",
+      conceptoRef: "x",
     });
   });
 });

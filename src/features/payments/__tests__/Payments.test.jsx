@@ -6,6 +6,9 @@ import { configureStore } from "@reduxjs/toolkit";
 import { ThemeProvider } from "styled-components";
 import { lightTheme } from "../../../assets/themes";
 
+const SUJETO = "autogestion-6f1c";
+const MOVIMIENTOS = `/v1/sujetos/${SUJETO}/movimientos`;
+
 const get = vi.fn();
 const post = vi.fn();
 vi.mock("../../../lib/axiosInstance", () => ({
@@ -58,7 +61,19 @@ const movements = [
 ];
 
 const renderPage = () => {
-  const store = configureStore({ reducer: rootReducer });
+  const store = configureStore({
+    reducer: rootReducer,
+    preloadedState: {
+      auth: {
+        token: "t",
+        sujetoId: SUJETO,
+        status: "idle",
+        error: null,
+        needsOnboarding: false,
+        sesionEnOnboarding: false,
+      },
+    },
+  });
   render(
     <Provider store={store}>
       <MemoryRouter>
@@ -116,7 +131,7 @@ describe("Payments page", () => {
     const callsBefore = get.mock.calls.length;
     fireEvent.click(screen.getByRole("button", { name: "Autorizar" }));
     await waitFor(() =>
-      expect(post).toHaveBeenCalledWith("/v1/movimientos/1/autorizar")
+      expect(post).toHaveBeenCalledWith(`${MOVIMIENTOS}/1/autorizar`)
     );
     await waitFor(() =>
       expect(get.mock.calls.length).toBeGreaterThan(callsBefore)

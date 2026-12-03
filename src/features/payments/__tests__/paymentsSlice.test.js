@@ -21,8 +21,13 @@ const {
   cancelPayment,
 } = await import("../store/paymentsActions");
 
+const SUJETO = "autogestion-6f1c";
+const MOVIMIENTOS = `/v1/sujetos/${SUJETO}/movimientos`;
+
 const makeStore = () =>
-  configureStore({ reducer: { payments: paymentsReducer } });
+  configureStore({
+    reducer: { payments: paymentsReducer, auth: () => ({ sujetoId: SUJETO }) },
+  });
 
 describe("payments store", () => {
   beforeEach(() => {
@@ -100,7 +105,7 @@ describe("payments store", () => {
       createPayment({ values, cuentaCvuId: 7 })
     );
     expect(post).toHaveBeenCalledWith(
-      "/v1/movimientos",
+      "/v1/transferencias",
       expect.objectContaining({
         cuentaCvuId: 7,
         destino: { alias: "prov.alias" },
@@ -139,8 +144,8 @@ describe("payments store", () => {
     const store = makeStore();
     await store.dispatch(authorizePayment(9));
     await store.dispatch(cancelPayment(9));
-    expect(post).toHaveBeenCalledWith("/v1/movimientos/9/autorizar");
-    expect(post).toHaveBeenCalledWith("/v1/movimientos/9/cancelar");
+    expect(post).toHaveBeenCalledWith(`${MOVIMIENTOS}/9/autorizar`);
+    expect(post).toHaveBeenCalledWith(`${MOVIMIENTOS}/9/cancelar`);
   });
 
   it("stores the action error of a failed cancel", async () => {
