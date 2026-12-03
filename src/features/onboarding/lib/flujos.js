@@ -36,6 +36,13 @@ export const pasosDe = () => [STEP.CERO, STEP.UNO, STEP.DOS, STEP.FINAL];
 export const siguientePaso = (condicionLegal, completados) =>
   pasosDe(condicionLegal).find((paso) => !completados.includes(paso)) ?? null;
 
+export const pasoSiguienteDe = (condicionLegal, paso) => {
+  const pasos = pasosDe(condicionLegal);
+  const indice = pasos.indexOf(paso);
+  if (indice < 0 || indice === pasos.length - 1) return null;
+  return pasos[indice + 1];
+};
+
 /**
  * Cabecera de cada paso: el título y la bajada de la card, y la etiqueta corta
  * del Timeline. Los pasos 1 y 2 cambian según la condición legal.

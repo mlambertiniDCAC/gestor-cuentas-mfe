@@ -33,15 +33,18 @@ import {
 import CamposDelPaso from "../components/CamposDelPaso";
 import DocumentosDelPaso from "../components/DocumentosDelPaso";
 import ValidacionIdentidad from "../components/ValidacionIdentidad";
+import TextoDeTerminos from "../components/TextoDeTerminos";
 import { documentosDe, faltantes } from "../lib/documentos";
 import {
   CAMPOS_DE_REGULACION,
   camposSinCompletar,
   valoresARegulaciones,
 } from "../lib/presentacion";
-import { Columna, Wrapper } from "../components/FormCard";
+import { Columna, WrapperArriba } from "../components/FormCard";
 import { PARAM_RETORNO, irAValidacion, retornoDe } from "../lib/identidad";
 import { limpiarDeLaQuery, queryActual } from "src/lib/navegar";
+import VolverLink from "src/components/VolverLink";
+import { logout } from "src/features/auth/authSlice";
 
 /** El aviso al pie del cuerpo, cuando el paso tiene algo que avisar. */
 const AVISO_DEL_PASO = {
@@ -174,7 +177,7 @@ const AltaPage = ({ sujetoId }) => {
 
   if (!camposDelPaso && camposStatus === "failed") {
     return (
-      <Wrapper>
+      <WrapperArriba>
         <WizardStepCard onSubmit={(evento) => evento.preventDefault()}>
           <WizardStepCard.Header title="No pudimos cargar este paso" />
           <WizardStepCard.Body>
@@ -194,15 +197,15 @@ const AltaPage = ({ sujetoId }) => {
             </Button>
           </WizardStepCard.Footer>
         </WizardStepCard>
-      </Wrapper>
+      </WrapperArriba>
     );
   }
 
   if ((draftStatus !== "succeeded" && sujetoId) || !camposDelPaso) {
     return (
-      <Wrapper>
+      <WrapperArriba>
         <Skeleton width="100%" height="240px" />
-      </Wrapper>
+      </WrapperArriba>
     );
   }
 
@@ -284,14 +287,15 @@ const AltaPage = ({ sujetoId }) => {
   };
 
   return (
-    <Wrapper>
+    <WrapperArriba>
       <Columna>
-        {paso !== STEP.CERO && (
-          <Timeline
-            steps={pasosDelTimeline(condicionLegal)}
-            currentStepId={indice}
-          />
-        )}
+        <VolverLink onClick={() => dispatch(logout())}>
+          Salir del alta
+        </VolverLink>
+        <Timeline
+          steps={pasosDelTimeline(condicionLegal)}
+          currentStepId={indice}
+        />
         <WizardStepCard onSubmit={enviar}>
           <WizardStepCard.Header
             title={cabecera.titulo}
@@ -327,13 +331,16 @@ const AltaPage = ({ sujetoId }) => {
                 }}
               />
             ) : (
-              <CamposDelPaso
-                campos={camposDelPaso}
-                valores={valores}
-                onChange={(nombre, valor) =>
-                  setValores((previos) => ({ ...previos, [nombre]: valor }))
-                }
-              />
+              <>
+                {paso === STEP.FINAL && <TextoDeTerminos />}
+                <CamposDelPaso
+                  campos={camposDelPaso}
+                  valores={valores}
+                  onChange={(nombre, valor) =>
+                    setValores((previos) => ({ ...previos, [nombre]: valor }))
+                  }
+                />
+              </>
             )}
             {faltaAlgo && (
               <InfoMessage
@@ -369,7 +376,7 @@ const AltaPage = ({ sujetoId }) => {
           />
         </WizardStepCard>
       </Columna>
-    </Wrapper>
+    </WrapperArriba>
   );
 };
 

@@ -1,6 +1,9 @@
 import styled from "styled-components";
-import { hasta } from "src/assets/breakpoints";
-import { WIZARD_STEP_CARD_MAX_WIDTH } from "src/components/WizardStepCard/WizardStepCard";
+import { desde, hasta } from "src/assets/breakpoints";
+import {
+  WIZARD_STEP_CARD_MAX_WIDTH,
+  WIZARD_STEP_CARD_MAX_WIDTH_DESKTOP,
+} from "src/components/WizardStepCard/WizardStepCard";
 
 /**
  * Pantalla de un formulario suelto (ingreso, registro, pasos del alta), con la
@@ -83,4 +86,23 @@ export const Columna = styled.div`
   width: 100%;
   max-width: ${WIZARD_STEP_CARD_MAX_WIDTH}px;
   margin: 0 auto;
+
+  ${desde("desktop")} {
+    max-width: ${WIZARD_STEP_CARD_MAX_WIDTH_DESKTOP}px;
+  }
+`;
+
+/**
+ * El alta no se centra verticalmente: si la altura de la card cambiara la
+ * posición del Timeline, los pasos se moverían a cada paso.
+ */
+export const WrapperArriba = styled(Wrapper)`
+  align-items: flex-start;
+  padding-top: 56px;
+  padding-bottom: 56px;
+
+  ${hasta("mobile")} {
+    padding-top: 16px;
+    padding-bottom: 24px;
+  }
 `;

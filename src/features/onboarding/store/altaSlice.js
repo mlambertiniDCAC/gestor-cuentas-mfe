@@ -6,7 +6,13 @@ import {
   guardarPaso,
   iniciarAlta,
 } from "./altaActions";
-import { CONDICION_LEGAL, pasosDe, siguientePaso, STEP } from "../lib/flujos";
+import {
+  CONDICION_LEGAL,
+  pasoSiguienteDe,
+  pasosDe,
+  siguientePaso,
+  STEP,
+} from "../lib/flujos";
 
 const initialState = {
   draftStatus: "idle",
@@ -76,7 +82,10 @@ const altaSlice = createSlice({
       })
       .addCase(iniciarAlta.fulfilled, (state, action) => {
         state.guardadoStatus = "idle";
-        state.pasoElegido = null;
+        state.pasoElegido = pasoSiguienteDe(
+          action.payload.condicionLegal,
+          STEP.CERO
+        );
         if (action.payload.condicionLegal !== state.condicionLegal) {
           state.campos = {};
           state.formValues = {};
@@ -97,7 +106,10 @@ const altaSlice = createSlice({
       })
       .addCase(guardarPaso.fulfilled, (state, action) => {
         state.guardadoStatus = "idle";
-        state.pasoElegido = null;
+        state.pasoElegido = pasoSiguienteDe(
+          state.condicionLegal,
+          action.payload.step
+        );
         state.completados = action.payload.progreso?.completed_steps ?? [
           ...state.completados,
           action.payload.step,

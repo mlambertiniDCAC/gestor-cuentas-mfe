@@ -4,6 +4,7 @@ import {
   STEP,
   cabeceraDe,
   configDe,
+  pasoSiguienteDe,
   pasosDe,
   siguientePaso,
 } from "../lib/flujos";
@@ -93,5 +94,23 @@ describe("cabecera del step_2", () => {
       flujo: "alta_cvu_pf",
       step: 2,
     });
+  });
+});
+
+describe("el paso que sigue en el flujo", () => {
+  it("del step_0 sigue el step_1, aunque m\u00e1s adelante ya est\u00e9 completo", () => {
+    expect(pasoSiguienteDe(CONDICION_LEGAL.PF, STEP.CERO)).toBe(STEP.UNO);
+  });
+
+  it("del step_1 sigue el step_2", () => {
+    expect(pasoSiguienteDe(CONDICION_LEGAL.PF, STEP.UNO)).toBe(STEP.DOS);
+  });
+
+  it("del \u00faltimo paso no sigue ninguno", () => {
+    expect(pasoSiguienteDe(CONDICION_LEGAL.PF, STEP.FINAL)).toBeNull();
+  });
+
+  it("de un paso que no es del flujo tampoco", () => {
+    expect(pasoSiguienteDe(CONDICION_LEGAL.PF, "step_9")).toBeNull();
   });
 });

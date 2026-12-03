@@ -35,6 +35,8 @@ vi.mock("src/lib/navegar", () => ({
 const { rootReducer } = await import("../../../store/store");
 const { default: RegistroPage } = await import("../pages/RegistroPage");
 const { default: AltaContainer } = await import("../pages/AltaContainer");
+const { AVISO_DE_TERMINOS, TEXTO_DE_TERMINOS } =
+  await import("../lib/terminos");
 
 const REF_EXTERNA = "20445609103";
 const REF_DEL_BACK = "autogestion-6f1c2e8a-2c6f-4a1e-9d84-0b7a2a1f5c33";
@@ -271,6 +273,24 @@ describe("alta de persona física", () => {
     expect(screen.getByText("Persona Humana")).toBeTruthy();
   });
 
+  it("el paso 0 tambi\u00e9n muestra los cuatro pasos arriba", async () => {
+    responder({
+      "steps:alta_cvu:0": CAMPOS_STEP_0,
+      draft: draft([], {}),
+      sujetos: [{ sujetoId: REF_EXTERNA, estado: "en_progreso" }],
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("El titular es:");
+
+    expect(screen.getByText("Condici\u00f3n legal")).toBeTruthy();
+    expect(screen.getByText("Informaci\u00f3n personal")).toBeTruthy();
+    expect(screen.getByText("Validaci\u00f3n de identidad")).toBeTruthy();
+    expect(screen.getByText("T\u00e9rminos y condiciones")).toBeTruthy();
+  });
+
   it("en el paso 1 pide ocupación, sujeto obligado y PEP", async () => {
     responder({
       "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
@@ -303,6 +323,42 @@ describe("alta de persona física", () => {
       )
     ).toBeTruthy();
     expect(screen.getByRole("button", { name: "Enviar mi alta" })).toBeTruthy();
+  });
+
+  it("el último paso muestra el texto de los términos, no solo el checkbox", async () => {
+    responder({
+      "steps:alta_cvu_pf:3": CAMPOS_STEP_FINAL,
+      identidad: { validada: true },
+      draft: draft(["step_0", "step_1"], {
+        step_0: { condicion_legal: "PF" },
+      }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    expect(
+      await screen.findByRole("region", { name: "Términos y condiciones" })
+    ).toBeTruthy();
+    expect(screen.getByText(AVISO_DE_TERMINOS)).toBeTruthy();
+    expect(screen.getByText(TEXTO_DE_TERMINOS[0])).toBeTruthy();
+  });
+
+  it("desde el alta se puede salir y volver a la landing", async () => {
+    post.mockResolvedValue({ data: {} });
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    const store = renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Elegí tu ocupación");
+
+    fireEvent.click(screen.getByRole("button", { name: "Salir del alta" }));
+
+    await waitFor(() => expect(store.getState().auth.token).toBeNull());
   });
 
   it("no le pide documentación a una persona física", async () => {

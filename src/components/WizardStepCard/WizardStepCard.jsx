@@ -1,5 +1,6 @@
 import PropTypes from "prop-types";
 import styled, { useTheme } from "styled-components";
+import { desde } from "src/assets/breakpoints";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 
@@ -9,6 +10,7 @@ import { Button } from "src/components/Button";
  * su propio alta de cuenta CVU: cabecera, cuerpo y pie separados por filetes.
  */
 export const WIZARD_STEP_CARD_MAX_WIDTH = 685;
+export const WIZARD_STEP_CARD_MAX_WIDTH_DESKTOP = 820;
 
 const Card = styled.form`
   display: flex;
@@ -18,6 +20,10 @@ const Card = styled.form`
   overflow: hidden;
   border-radius: 12px;
   background: ${({ theme }) => theme.colors.neutral[0]};
+
+  ${desde("desktop")} {
+    max-width: ${WIZARD_STEP_CARD_MAX_WIDTH_DESKTOP}px;
+  }
 `;
 
 const Header = styled.div`
@@ -26,6 +32,10 @@ const Header = styled.div`
   gap: 8px;
   padding: 24px;
   border-bottom: 1px solid ${({ theme }) => theme.colors.neutral[150]};
+
+  ${desde("desktop")} {
+    padding: 28px 32px;
+  }
 `;
 
 const Body = styled.div`
@@ -33,6 +43,10 @@ const Body = styled.div`
   flex-direction: column;
   gap: ${({ $gap }) => $gap}px;
   padding: 24px;
+
+  ${desde("desktop")} {
+    padding: 28px 32px;
+  }
 `;
 
 const Footer = styled.div`
@@ -42,6 +56,10 @@ const Footer = styled.div`
   gap: 8px;
   padding: 16px 24px;
   border-top: 1px solid ${({ theme }) => theme.colors.neutral[150]};
+
+  ${desde("desktop")} {
+    padding: 20px 32px;
+  }
 `;
 
 const WizardStepCardHeader = ({ title, subtitle, aside }) => {
