@@ -310,7 +310,7 @@ describe("volver a un paso ya completado", () => {
     expect(selectPasoAnterior(store.getState())).toBeNull();
   });
 
-  it("guardar el paso devuelve el alta a donde iba", async () => {
+  it("guardar un paso avanza al siguiente del flujo, no al primero sin completar", async () => {
     const store = makeStore();
     await conDraftPf(store);
     store.dispatch(irAPaso("step_1"));
@@ -325,8 +325,20 @@ describe("volver a un paso ya completado", () => {
         data: { ocupacion: "Monotributista" },
       })
     );
-    expect(store.getState().alta.pasoElegido).toBeNull();
+    expect(store.getState().alta.pasoElegido).toBe("step_2");
     expect(selectPasoActual(store.getState())).toBe("step_2");
+  });
+
+  it("volver al step_0 y confirmar la misma condici\u00f3n sigue por el step_1, sin saltear", async () => {
+    const store = makeStore();
+    await conDraftPf(store);
+    store.dispatch(irAPaso("step_0"));
+    post.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    await store.dispatch(iniciarAlta({ sujetoId: "38", condicionLegal: "PF" }));
+
+    expect(selectPasoActual(store.getState())).toBe("step_1");
   });
 
   it("cambiar de condición legal tira lo cargado para la otra", async () => {
@@ -367,7 +379,7 @@ describe("volver a un paso ya completado", () => {
     expect(store.getState().alta.formValues.step_1).toEqual({
       ocupacion: "Comerciante",
     });
-    expect(selectPasoActual(store.getState())).toBe("step_2");
+    expect(selectPasoActual(store.getState())).toBe("step_1");
   });
 });
 

@@ -286,12 +286,10 @@ const AltaPage = ({ sujetoId }) => {
   return (
     <Wrapper>
       <Columna>
-        {paso !== STEP.CERO && (
-          <Timeline
-            steps={pasosDelTimeline(condicionLegal)}
-            currentStepId={indice}
-          />
-        )}
+        <Timeline
+          steps={pasosDelTimeline(condicionLegal)}
+          currentStepId={indice}
+        />
         <WizardStepCard onSubmit={enviar}>
           <WizardStepCard.Header
             title={cabecera.titulo}

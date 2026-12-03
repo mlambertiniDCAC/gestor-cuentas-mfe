@@ -97,6 +97,18 @@ validación de identidad que ocupaba ese paso salió de `ms-compliance` y la res
 
 ## Volver a un paso
 
+**Continuar avanza un paso, no salta al primero sin completar.** `guardarPaso` y `iniciarAlta`
+dejan en `pasoElegido` el paso siguiente del flujo (`pasoSiguienteDe`), así que Volver y
+Continuar se mueven de a uno y en espejo. El progreso del draft (`completed_steps`) decide
+una sola cosa: **dónde se retoma** el alta al entrar, cuando no hay paso elegido.
+
+Antes el paso actual se recalculaba como "el primero sin completar" después de cada guardado,
+y eso se veía raro al volver atrás: alguien que ya había llegado a la validación de identidad,
+volvía al `step_0`, confirmaba la misma condición legal y aterrizaba de una en la validación,
+salteándose la información personal. dcp hace lo que hace ahora el MFE: cada paso llama a
+`onStepChange(<el siguiente>)` explícitamente, y el progreso guardado solo se usa para
+retomar.
+
 El paso que se muestra es, por defecto, **el primero sin completar**. Con eso solo, quien
 elegía mal en el `step_0` quedaba trabado: el paso nunca se volvía a mostrar y no había forma
 de pasar de física a jurídica.
@@ -200,8 +212,18 @@ viajan.
 ## El Timeline en vez de "Paso N de M"
 
 La posición en el alta la cuenta el `Timeline` de dcp (`components/Timeline`), con las
-etiquetas de cada paso. No se muestra en el `step_0`, igual que en el layout del alta de
-dcp, porque hasta elegir la condición legal no se sabe cuántos pasos son.
+etiquetas de cada paso, **en los cuatro pasos, incluido el `step_0`**.
+
+Acá el MFE se separa de dcp a propósito. dcp lo esconde en el `step_0`
+(`ActivateAccountCvuLayout`: `currentStep !== STEP_0`), pero en dcp el `step_0` viene
+después de una pantalla de intro (`CvuActivationIntro`, cuando `currentStep` es `null`), así
+que ahí lee como la entrada al alta. El MFE no tiene esa intro: el alta abre directo en el
+`step_0`, y sin el Timeline ese paso parece otra cosa, suelta, en vez del primero de cuatro.
+
+La razón que decía antes esta doc —"hasta elegir la condición legal no se sabe cuántos pasos
+son"— era falsa en los dos lados: `pasosDe` devuelve cuatro para las dos condiciones legales,
+y los pasos de dcp también son cuatro siempre (`cvuActivationStepsByType`). Lo que cambia
+según la condición legal son las **etiquetas** de los pasos 1 y 2, no la cantidad.
 
 ## Los documentos de persona jurídica
 

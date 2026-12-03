@@ -271,6 +271,24 @@ describe("alta de persona física", () => {
     expect(screen.getByText("Persona Humana")).toBeTruthy();
   });
 
+  it("el paso 0 tambi\u00e9n muestra los cuatro pasos arriba", async () => {
+    responder({
+      "steps:alta_cvu:0": CAMPOS_STEP_0,
+      draft: draft([], {}),
+      sujetos: [{ sujetoId: REF_EXTERNA, estado: "en_progreso" }],
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("El titular es:");
+
+    expect(screen.getByText("Condici\u00f3n legal")).toBeTruthy();
+    expect(screen.getByText("Informaci\u00f3n personal")).toBeTruthy();
+    expect(screen.getByText("Validaci\u00f3n de identidad")).toBeTruthy();
+    expect(screen.getByText("T\u00e9rminos y condiciones")).toBeTruthy();
+  });
+
   it("en el paso 1 pide ocupación, sujeto obligado y PEP", async () => {
     responder({
       "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
