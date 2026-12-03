@@ -25,8 +25,8 @@ const onboardingSlice = createSlice({
       })
       .addCase(registrar.rejected, (state, action) => {
         state.registroStatus = "failed";
-        state.registroError = action.payload?.sujetoAjeno
-          ? "Ese CUIT ya está registrado por otra persona. Si es tuyo, escribinos."
+        state.registroError = action.payload?.mailAjeno
+          ? "Ese mail no puede registrarse por esta vía. Si ya tenés cuenta, entrá con tu mail."
           : (action.payload?.message ?? null);
       })
       .addCase(fetchSujetos.pending, (state) => {

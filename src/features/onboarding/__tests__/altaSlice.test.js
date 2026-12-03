@@ -170,6 +170,32 @@ describe("fetchDraft", () => {
     expect(store.getState().alta.draftStatus).toBe("succeeded");
     expect(selectPasoActual(store.getState())).toBe("step_0");
   });
+
+  it("pide el draft por el tipo de flujo, que el back exige", async () => {
+    get.mockResolvedValueOnce({ data: { data: null } });
+    await makeStore().dispatch(fetchDraft({ sujetoId: "38" }));
+    expect(get).toHaveBeenCalledWith("/v1/onboarding/compliance/38/drafts", {
+      params: { form_type: "ALTA_CVU" },
+    });
+  });
+
+  it("un error que no es 404 no borra lo que ya estaba completado", async () => {
+    const store = makeStore();
+    get.mockResolvedValueOnce({
+      data: {
+        data: {
+          completed_steps: ["step_0", "step_1"],
+          form_values: { step_0: { condicion_legal: "PF" } },
+        },
+      },
+    });
+    await store.dispatch(fetchDraft({ sujetoId: "38" }));
+
+    get.mockRejectedValueOnce({ response: { status: 400, data: {} } });
+    await store.dispatch(fetchDraft({ sujetoId: "38" }));
+
+    expect(store.getState().alta.completados).toEqual(["step_0", "step_1"]);
+  });
 });
 
 describe("fetchStepConfig", () => {

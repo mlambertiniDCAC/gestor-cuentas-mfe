@@ -24,31 +24,56 @@ cualquier otro estado muestra la pantalla de estado.
 
 ## El registro y la `ref_externa`
 
-`POST /v1/auth/onboarding` pide `mail`, `sujetoId`, `nombre` y `apellido`; el gateway rechaza
-con 400 si falta alguno. El `sujetoId` es la `ref_externa` del sujeto en la plataforma origen
-—en DCAC, el id de la sociedad—. **Una billetera standalone no tiene quién se lo dé**, así que
-el MFE lo acuña: hoy es el CUIT o CUIL que tipea la persona, normalizado a once dígitos y
-validado por dígito verificador.
+`POST /v1/registro` pide `mail`, `nombre` y `apellido`, y devuelve `{ token, sujetoId }`. **La
+`ref_externa` del sujeto la genera el gateway**, no el front: es una ref opaca
+(`autogestion-` más un UUID) que el módulo `registro` de `apigateway-psp` acuña o reutiliza
+según el mail (ver `apigateway-psp docs/registro.md`). El MFE la guarda como viene y la usa en
+el path de todas las rutas del alta.
 
-Todo eso vive en un solo módulo, `lib/refExterna.js`. Es el único lugar que hay que cambiar
-cuando el CUIT salga de 4i (ver `docs/pendientes-del-back.md`).
+Esa ruta reemplaza a `POST /v1/auth/onboarding` para este front. La vieja sigue viva para las
+plataformas origen, que **sí** tienen una ref que mandar: dcac manda el id de la sociedad.
 
-El CUIT como `ref_externa` es idempotente: quien abandone el alta y vuelva cae en el mismo
-sujeto. Si el CUIT ya tiene otra persona, el gateway responde 403 y el MFE lo dice con un
-mensaje propio en vez del genérico.
+**El MFE ya no le pide el CUIT a nadie**, ni en el registro ni en el alta. Antes lo tenía que
+pedir porque la ruta exigía un `sujetoId` y una billetera standalone no tenía quién se lo
+diera; el CUIT normalizado se usaba de ref, y terminaba en el path de cada request y en los
+access logs del gateway. `lib/refExterna.js` se borró con ese cambio.
+
+Reentrar es idempotente del lado del back: quien abandone el alta y vuelva a registrarse con el
+mismo mail cae en el mismo sujeto, porque el gateway reutiliza su ref. Un 403 ya no significa
+"ese CUIT tiene otro dueño" sino que ese mail no puede registrarse por esta vía, y el MFE lo
+dice así.
+
+Una persona con sesión y sin ningún sujeto no tiene cómo abrir un alta desde el front —antes
+ese era el caso del campo de CUIT en el paso 0—. El back abre el legajo en el registro, así que
+una lista vacía es un estado raro: `AltaContainer` lo dice y ofrece repreguntar.
 
 ## Los pasos del draft
 
-Dos contratos distintos, y es fácil confundirlos:
+Tres contratos distintos, y es fácil confundirlos:
 
-| Llamada | Cuerpo |
+| Llamada | Cuerpo o query |
 |---|---|
 | `POST /v1/onboarding/compliance/:sujetoId/draft` (step_0) | `{ tipo_flujo: "ALTA_CVU", step: "step_0", value: { condicion_legal } }` |
 | `PUT /v1/onboarding/compliance/:sujetoId/draft` (el resto) | `{ flujo: "ALTA_CVU_PF" \| "ALTA_CVU_PJ", step, data }` |
+| `GET /v1/onboarding/compliance/:sujetoId/drafts` (leer el progreso) | `?form_type=ALTA_CVU` |
 
 `value` en el POST, `data` en el PUT. Los dos los fija `ms-compliance`
 (`ProcessComplianceDto` y `UpdateDraftStepDto`), que valida con `forbidNonWhitelisted`: un
 campo de más es 400.
+
+**El `form_type` del GET es obligatorio.** El gateway pasa la query tal cual y en
+`ms-compliance` la recibe un `ParseEnumPipe(DraftFormTypeQuery)` sin default
+(`onboarding/action/controllers/onboarding-compliance.controller.ts`): sin el parámetro la
+respuesta es 400, no un draft vacío. El MFE manda el valor genérico `ALTA_CVU`, que resuelve
+el draft activo de cualquiera de las dos condiciones legales
+(`findActiveCvuBySujetoVerificadoId`) — el front no puede mandar `ALTA_CVU_PF` o `_PJ` porque
+la condición legal justamente sale de lo que devuelve esta llamada.
+
+Que falte ese parámetro no se ve como un error: `fetchDraft` guarda el mensaje en
+`draftError`, que la pantalla no muestra. Lo que se ve es que el alta retrocede, porque el
+paso actual se calcula con `completed_steps`. Por eso el rechazo del `fetchDraft` **solo
+vacía `completados` cuando el back contesta 404** ("todavía no hay draft"): con cualquier
+otro error el progreso se mantiene y el alta no vuelve al step_0.
 
 | Paso | Persona física | Persona jurídica |
 |---|---|---|
@@ -108,6 +133,26 @@ el número 3.
 
 Los labels de UI los pone el back en `options[].label`. Los nombres de los campos booleanos no
 tienen label en la configuración, así que los pone el MFE en `lib/etiquetas.js`.
+
+### Todo campo declarado es obligatorio
+
+`FieldConfig` en `ms-compliance` es solo `input_type` y `options`: **no hay marca de
+obligatorio**. Pero el handler de cada paso sí valida, y un campo vacío es un 400 —lo que se
+veía como "Hubo un problema al procesar la solicitud" después de apretar Continuar, sin decir
+cuál falta—.
+
+Así que el front toma **todos** los campos que el step-config declara como obligatorios:
+`camposSinCompletar` (`lib/presentacion.js`) devuelve los que no tienen valor, y mientras haya
+alguno el botón queda deshabilitado, igual que con la condición legal, los términos y las
+regulaciones. Un toggle en `false` es una respuesta, no un vacío.
+
+Las dos regulaciones quedan afuera de esa cuenta porque son una sola pregunta con su propio
+control y su propio guard (`sinRegular`). El paso de documentación de una jurídica también:
+sus valores no viven en el formulario sino en los archivos, y los chequea `faltantes`
+(`lib/documentos.js`).
+
+Si algún día el back declara un campo opcional, esto hay que revisarlo: el step-config
+tendría que decirlo y el front leerlo, en vez de asumir que todo lo declarado se completa.
 
 ## Los controles los elige el front, no el `input_type`
 

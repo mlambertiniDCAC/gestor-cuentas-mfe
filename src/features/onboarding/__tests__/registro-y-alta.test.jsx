@@ -36,8 +36,8 @@ const { rootReducer } = await import("../../../store/store");
 const { default: RegistroPage } = await import("../pages/RegistroPage");
 const { default: AltaContainer } = await import("../pages/AltaContainer");
 
-const CUIT_VALIDO = "20-44560910-3";
 const REF_EXTERNA = "20445609103";
+const REF_DEL_BACK = "autogestion-6f1c2e8a-2c6f-4a1e-9d84-0b7a2a1f5c33";
 
 const CAMPOS_STEP_0 = {
   condicion_legal: {
@@ -134,6 +134,10 @@ const responder = (mapa) => {
       return Promise.resolve({ data: { data: mapa[clave] ?? {} } });
     }
     if (url.includes("/drafts")) {
+      if (!config?.params?.form_type)
+        return Promise.reject({
+          response: { status: 400, data: { message: "form_type is required" } },
+        });
       return Promise.resolve(mapa.draft ?? draft([], {}));
     }
     if (url === "/v1/onboarding/compliance") {
@@ -153,6 +157,11 @@ const responder = (mapa) => {
   });
 };
 
+const elegirOcupacion = async () => {
+  fireEvent.click(screen.getByText("Seleccionar"));
+  fireEvent.click(await screen.findByText("Comerciante"));
+};
+
 const URL_DE_4I = "https://onboarding.4i4id.com/transaction/01J";
 
 beforeEach(() => {
@@ -165,46 +174,57 @@ beforeEach(() => {
 });
 
 describe("registro dentro del MFE", () => {
-  it("abre el alta con el CUIT como ref_externa, sin salir del MFE", async () => {
-    post.mockResolvedValueOnce({ data: { token: "tok-registro" } });
+  const completarRegistro = () => {
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
+      target: { value: "nueva@ejemplo.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Ana"), {
+      target: { value: "Ana" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Pérez"), {
+      target: { value: "Pérez" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
+  };
+
+  it("se registra con mail, nombre y apellido: la ref del sujeto la pone el back", async () => {
+    post.mockResolvedValueOnce({
+      data: { token: "tok-registro", sujetoId: REF_DEL_BACK },
+    });
     responder({});
     const abrir = vi.spyOn(window, "open").mockReturnValue(null);
     const store = renderCon(() => (
       <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />
     ));
 
-    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
-      target: { value: "nueva@ejemplo.com" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("Ana"), {
-      target: { value: "Ana" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("Pérez"), {
-      target: { value: "Pérez" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("20-12345678-9"), {
-      target: { value: CUIT_VALIDO },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
+    completarRegistro();
 
     await waitFor(() =>
       expect(store.getState().auth.token).toBe("tok-registro")
     );
-    expect(post).toHaveBeenCalledWith("/v1/auth/onboarding", {
+    expect(post).toHaveBeenCalledWith("/v1/registro", {
       mail: "nueva@ejemplo.com",
-      sujetoId: REF_EXTERNA,
       nombre: "Ana",
       apellido: "Pérez",
     });
+    expect(store.getState().auth.sujetoId).toBe(REF_DEL_BACK);
     expect(abrir).not.toHaveBeenCalled();
     abrir.mockRestore();
   });
 
-  it("no manda el alta con un CUIT inválido", async () => {
+  it("no le pide el CUIT a nadie", () => {
+    responder({});
+    renderCon(() => <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />);
+
+    expect(screen.queryByPlaceholderText("20-12345678-9")).toBeNull();
+    expect(screen.queryByText("CUIT o CUIL")).toBeNull();
+  });
+
+  it("no manda el registro con un mail inválido", async () => {
     responder({});
     renderCon(() => <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />);
     fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
-      target: { value: "nueva@ejemplo.com" },
+      target: { value: "no-es-un-mail" },
     });
     fireEvent.change(screen.getByPlaceholderText("Ana"), {
       target: { value: "Ana" },
@@ -212,35 +232,26 @@ describe("registro dentro del MFE", () => {
     fireEvent.change(screen.getByPlaceholderText("Pérez"), {
       target: { value: "Pérez" },
     });
-    fireEvent.change(screen.getByPlaceholderText("20-12345678-9"), {
-      target: { value: "20445609104" },
-    });
     fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
-    expect(await screen.findByText("El CUIT o CUIL no es válido")).toBeTruthy();
+
+    expect(await screen.findByText("Mail inválido")).toBeTruthy();
     expect(post).not.toHaveBeenCalled();
   });
 
-  it("cuenta que el CUIT ya tiene otro dueño cuando el gateway da 403", async () => {
+  it("un 403 del gateway cuenta que ese mail no entra por esta vía", async () => {
     post.mockRejectedValueOnce({
-      response: { status: 403, data: { message: "no pertenece" } },
+      response: {
+        status: 403,
+        data: { message: "este mail no puede registrarse por esta vía" },
+      },
     });
     responder({});
     renderCon(() => <RegistroPage onIrALogin={() => {}} onVolver={() => {}} />);
-    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
-      target: { value: "otra@ejemplo.com" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("Ana"), {
-      target: { value: "Ana" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("Pérez"), {
-      target: { value: "Pérez" },
-    });
-    fireEvent.change(screen.getByPlaceholderText("20-12345678-9"), {
-      target: { value: CUIT_VALIDO },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Crear mi cuenta" }));
+
+    completarRegistro();
+
     expect(
-      await screen.findByText(/Ese CUIT ya está registrado por otra persona/)
+      await screen.findByText(/Ese mail no puede registrarse por esta vía/)
     ).toBeTruthy();
   });
 });
@@ -467,6 +478,7 @@ describe("volver atrás en el alta", () => {
       "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
       "steps:alta_cvu_pj:1": CAMPOS_STEP_1_PJ,
       draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+      sujetos: [{ sujetoId: REF_EXTERNA, estado: "en_progreso" }],
     });
     const store = renderCon(
       AltaContainer,
@@ -538,6 +550,7 @@ describe("las regulaciones del paso 1 de una física", () => {
     enElPaso1();
     await screen.findByText("Elegí tu ocupación");
 
+    await elegirOcupacion();
     fireEvent.click(screen.getByText("Persona Expuesta Políticamente"));
     fireEvent.click(await screen.findByRole("button", { name: "Sí, soy" }));
 
@@ -557,6 +570,7 @@ describe("las regulaciones del paso 1 de una física", () => {
     enElPaso1();
     await screen.findByText("Elegí tu ocupación");
 
+    await elegirOcupacion();
     fireEvent.click(screen.getByText("Ninguna de las dos anteriores"));
 
     expect(screen.queryByRole("button", { name: "Sí, soy" })).toBeNull();
@@ -571,6 +585,63 @@ describe("las regulaciones del paso 1 de una física", () => {
       sujeto_obligado: false,
       persona_expuesta_politicamente: false,
     });
+  });
+});
+
+describe("guardar un paso del alta", () => {
+  it("después de la información personal el alta sigue y no vuelve a la condición legal", async () => {
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Elegí tu ocupación");
+    await elegirOcupacion();
+    fireEvent.click(screen.getByText("Ninguna de las dos anteriores"));
+
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    responder({
+      "steps:alta_cvu_pf:2": {},
+      draft: draft(["step_0", "step_1"], {
+        step_0: { condicion_legal: "PF" },
+        step_1: { ocupacion: "" },
+      }),
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    expect(
+      await screen.findByRole("button", { name: "Validar identidad" })
+    ).toBeTruthy();
+    expect(screen.queryByText("Condición legal del titular")).toBeNull();
+  });
+});
+
+describe("los campos que el back declara", () => {
+  it("el paso no se manda con la ocupación sin elegir", async () => {
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Elegí tu ocupación");
+    fireEvent.click(screen.getByText("Ninguna de las dos anteriores"));
+
+    const continuar = screen.getByRole("button", { name: "Continuar" });
+    expect(continuar.hasAttribute("disabled")).toBe(true);
+
+    await elegirOcupacion();
+
+    expect(
+      screen.getByRole("button", { name: "Continuar" }).hasAttribute("disabled")
+    ).toBe(false);
   });
 });
 

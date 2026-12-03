@@ -13,14 +13,17 @@ Dos cosas, las dos chicas, ninguna bloquea el alta. Relevadas el 2026-12-02 cont
 `GET /v1/identidad/me`, devuelve exactamente tres campos: `validada`, `validada_en` y
 `validacion_en_curso` (`EstadoIdentidadPropia` en `identidad.service.ts`).
 
-**Mientras tanto:** el MFE le pide el CUIT a la persona y lo usa como `ref_externa`. Todo
-detrás de `src/features/onboarding/lib/refExterna.js`.
+**Mientras tanto:** a nadie. El MFE **ya no le pide el CUIT a la persona**: la `ref_externa` del
+sujeto la genera el gateway en `POST /v1/registro` (`apigateway-psp docs/registro.md`), así que
+este pendiente dejó de ser urgente. Queda anotado porque el dato existe, 4i lo validó y hoy
+solo lo ve un admin; el día que el alta necesite el CUIT validado —la `cuit` de la persona en
+`ms-compliance` queda en null para quien se registra solo, y de ahi sale el `es_yo` de la
+firma— el lugar donde pedirlo es este.
 
 **El cambio:** sumarle `cuil` y `documento` a `GET /v1/identidad/me`. El `sub` ya sale de la
 sesión, así que es el dato propio de quien pregunta; hoy el gateway resuelve ese estado con
 `GET /internal/identidad/usuarios/{sub}`, que no trae esos dos campos, así que habría que
-leerlos de `/detalle`. Con eso, el orden del alta pasa a ser: validar identidad primero, el
-CUIT sale de 4i, y el campo del formulario se cae.
+leerlos de `/detalle`.
 
 **Lo que 4i no da por ninguna ruta:** el nombre y el apellido del documento. `leerCheck` los
 lee, pero no se persisten y `GET /validaciones/{id}/proveedor` no los devuelve — solo queda el

@@ -55,7 +55,7 @@ const altaSlice = createSlice({
       .addCase(fetchDraft.rejected, (state, action) => {
         state.draftStatus = "succeeded";
         state.draftError = action.payload?.message ?? null;
-        state.completados = [];
+        if (action.payload?.status === 404) state.completados = [];
       })
       .addCase(fetchStepConfig.pending, (state) => {
         state.camposStatus = "loading";

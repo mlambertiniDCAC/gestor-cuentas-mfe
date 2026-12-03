@@ -37,11 +37,15 @@ export const fetchDraft = createAsyncThunk(
   async ({ sujetoId }, { rejectWithValue }) => {
     try {
       const response = await axiosInstance.get(
-        `/v1/onboarding/compliance/${encodeURIComponent(sujetoId)}/drafts`
+        `/v1/onboarding/compliance/${encodeURIComponent(sujetoId)}/drafts`,
+        { params: { form_type: TIPO_FLUJO } }
       );
       return unwrap(response) ?? null;
     } catch (error) {
-      return rejectWithValue({ message: getApiErrorMessage(error) });
+      return rejectWithValue({
+        status: error?.response?.status,
+        message: getApiErrorMessage(error),
+      });
     }
   }
 );

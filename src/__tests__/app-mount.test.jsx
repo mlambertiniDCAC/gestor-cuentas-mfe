@@ -51,10 +51,11 @@ describe("App mount", () => {
     expect(screen.getByPlaceholderText("Tu contraseña")).toBeTruthy();
   });
 
-  it("desde la landing se entra al registro", () => {
+  it("desde la landing se entra al registro, que no pide el CUIT", () => {
     renderWith(undefined);
     fireEvent.click(screen.getAllByRole("button", { name: "Registrarme" })[0]);
-    expect(screen.getByPlaceholderText("20-12345678-9")).toBeTruthy();
+    expect(screen.getByPlaceholderText("tu@mail.com")).toBeTruthy();
+    expect(screen.queryByPlaceholderText("20-12345678-9")).toBeNull();
   });
 
   it("muestra el aviso de alta cuando ningún sujeto está aceptado", () => {
@@ -64,9 +65,12 @@ describe("App mount", () => {
     ).toBeTruthy();
   });
 
-  it("arranca el alta pidiendo el CUIT cuando la persona no tiene sujeto", async () => {
+  it("sin sujeto no le pide el CUIT: el alta la abre el back en el registro", async () => {
     renderWith(sesion([]));
-    expect(await screen.findByText("CUIT o CUIL del titular")).toBeTruthy();
+    expect(
+      await screen.findByText("Tu alta todavía no está abierta")
+    ).toBeTruthy();
+    expect(screen.queryByText("CUIT o CUIL del titular")).toBeNull();
   });
 
   it("muestra el header cuando un sujeto está aceptado", () => {

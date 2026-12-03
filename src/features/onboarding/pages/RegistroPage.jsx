@@ -9,28 +9,18 @@ import { InfoMessage } from "src/components/common/InfoMessage";
 import Marca from "src/components/Marca";
 import VolverLink from "src/components/VolverLink";
 import { registrar } from "../store/onboardingActions";
-import { esCuitValido, refExternaDeCuit } from "../lib/refExterna";
 import { Actions, Campos, Card, Wrapper } from "../components/FormCard";
 
 const validationSchema = Yup.object({
   mail: Yup.string().email("Mail inválido").required("Ingresá tu mail"),
   nombre: Yup.string().trim().required("Ingresá tu nombre"),
   apellido: Yup.string().trim().required("Ingresá tu apellido"),
-  cuit: Yup.string()
-    .required("Ingresá tu CUIT o CUIL")
-    .test("cuit", "El CUIT o CUIL no es válido", esCuitValido),
 });
 
 const CAMPOS = [
   { name: "mail", label: "Mail", type: "text", placeholder: "tu@mail.com" },
   { name: "nombre", label: "Nombre", type: "text", placeholder: "Ana" },
   { name: "apellido", label: "Apellido", type: "text", placeholder: "Pérez" },
-  {
-    name: "cuit",
-    label: "CUIT o CUIL",
-    type: "text",
-    placeholder: "20-12345678-9",
-  },
 ];
 
 const RegistroPage = ({ onIrALogin, onVolver }) => {
@@ -42,15 +32,14 @@ const RegistroPage = ({ onIrALogin, onVolver }) => {
   return (
     <Wrapper>
       <Formik
-        initialValues={{ mail: "", nombre: "", apellido: "", cuit: "" }}
+        initialValues={{ mail: "", nombre: "", apellido: "" }}
         validationSchema={validationSchema}
-        onSubmit={({ mail, nombre, apellido, cuit }) =>
+        onSubmit={({ mail, nombre, apellido }) =>
           dispatch(
             registrar({
               mail: mail.trim(),
               nombre: nombre.trim(),
               apellido: apellido.trim(),
-              sujetoId: refExternaDeCuit(cuit),
             })
           )
         }
