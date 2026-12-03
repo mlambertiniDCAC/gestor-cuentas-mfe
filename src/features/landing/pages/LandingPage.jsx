@@ -24,6 +24,30 @@ const Pagina = styled.div`
   font-weight: 300;
 `;
 
+const Banda = styled.div`
+  width: 100%;
+`;
+
+const BandaHero = styled(Banda)`
+  background: linear-gradient(
+    180deg,
+    ${({ theme }) => theme.colors.lightBlue[50]} 0%,
+    ${({ theme }) => theme.colors.neutral[0]} 100%
+  );
+`;
+
+const BandaGris = styled(Banda)`
+  background: ${({ theme }) => theme.colors.neutral[50]};
+`;
+
+const BandaCierre = styled(Banda)`
+  background: ${({ theme }) => theme.colors.blue[50]};
+`;
+
+const BandaPie = styled(Banda)`
+  border-top: 1px solid ${({ theme }) => theme.colors.neutral[100]};
+`;
+
 const Ancho = styled.div`
   max-width: 1180px;
   margin: 0 auto;
@@ -34,6 +58,7 @@ const Ancho = styled.div`
   }
 
   ${desde("desktop")} {
+    max-width: 1240px;
     padding: 0 40px;
   }
 `;
@@ -45,7 +70,6 @@ const Barra = styled.header`
   justify-content: space-between;
   gap: 16px;
   padding: 20px 0;
-  border-bottom: 1px solid ${({ theme }) => theme.colors.neutral[100]};
 
   ${hasta("mobile")} {
     justify-content: center;
@@ -153,7 +177,6 @@ const Seccion = styled.section`
   gap: 12px;
   padding: 56px 0;
   text-align: center;
-  border-top: 1px solid ${({ theme }) => theme.colors.neutral[100]};
 
   ${hasta("tablet")} {
     padding: 40px 0;
@@ -161,7 +184,7 @@ const Seccion = styled.section`
 
   ${desde("desktop")} {
     gap: 16px;
-    padding: 80px 0;
+    padding: 88px 0;
   }
 `;
 
@@ -209,7 +232,7 @@ const Grilla = styled.div`
   }
 
   ${desde("desktop")} {
-    gap: 48px 40px;
+    gap: 48px 32px;
   }
 `;
 
@@ -227,8 +250,8 @@ const Item = styled.div`
   }
 
   ${desde("desktop")} {
-    flex-basis: 260px;
-    max-width: 330px;
+    flex-basis: 240px;
+    max-width: 264px;
     gap: 14px;
   }
 `;
@@ -272,27 +295,22 @@ const TextoItem = styled.p`
   }
 `;
 
-const Franja = styled.section`
+const Cierre = styled.section`
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 16px;
-  margin: 24px 0 64px;
-  padding: 36px 24px;
+  padding: 56px 0;
   text-align: center;
-  border-radius: 3px;
-  background: ${({ theme }) => theme.colors.blue[50]};
 
   ${desde("desktop")} {
-    margin: 40px 0 88px;
-    padding: 56px 40px;
+    padding: 80px 0;
   }
 `;
 
 const Pie = styled.footer`
   padding: 24px 0 40px;
   text-align: center;
-  border-top: 1px solid ${({ theme }) => theme.colors.neutral[100]};
   color: ${({ theme }) => theme.colors.neutral[500]};
   font-size: 13px;
   font-weight: 300;
@@ -313,116 +331,134 @@ IconoBeneficio.propTypes = { nombre: PropTypes.string };
 
 const LandingPage = ({ onIngresar, onRegistrarme }) => (
   <Pagina>
-    <Ancho>
-      <Barra>
-        <Marca chica />
-        <Acciones>
-          <Button
-            tone="brand"
-            role="secondary"
-            type="button"
-            onClick={onIngresar}
-          >
-            Ingresar
-          </Button>
-          <Button
-            tone="brand"
-            role="primary"
-            type="button"
-            onClick={onRegistrarme}
-          >
-            Registrarme
-          </Button>
-        </Acciones>
-      </Barra>
+    <BandaHero>
+      <Ancho>
+        <Barra>
+          <Marca chica />
+          <Acciones>
+            <Button
+              tone="brand"
+              role="secondary"
+              type="button"
+              onClick={onIngresar}
+            >
+              Ingresar
+            </Button>
+            <Button
+              tone="brand"
+              role="primary"
+              type="button"
+              onClick={onRegistrarme}
+            >
+              Registrarme
+            </Button>
+          </Acciones>
+        </Barra>
 
-      <Hero>
-        <Titular>
-          <span>{HERO.pregunta}</span>
-          <strong>{HERO.remate}</strong>
-        </Titular>
-        <Bajada>{HERO.bajada}</Bajada>
-        <Acciones>
-          <Button
-            tone="brand"
-            role="primary"
-            size="large"
-            type="button"
-            onClick={onRegistrarme}
-          >
-            Registrarme
-          </Button>
-          <Button
-            tone="brand"
-            role="secondary"
-            size="large"
-            type="button"
-            onClick={onIngresar}
-          >
-            Ya tengo cuenta
-          </Button>
-        </Acciones>
-      </Hero>
+        <Hero>
+          <Titular>
+            <span>{HERO.pregunta}</span>
+            <strong>{HERO.remate}</strong>
+          </Titular>
+          <Bajada>{HERO.bajada}</Bajada>
+          <Acciones>
+            <Button
+              tone="brand"
+              role="primary"
+              size="large"
+              type="button"
+              onClick={onRegistrarme}
+            >
+              Registrarme
+            </Button>
+            <Button
+              tone="brand"
+              role="secondary"
+              size="large"
+              type="button"
+              onClick={onIngresar}
+            >
+              Ya tengo cuenta
+            </Button>
+          </Acciones>
+        </Hero>
+      </Ancho>
+    </BandaHero>
 
-      <Seccion>
-        <TituloSeccion>Qué te damos</TituloSeccion>
-        <Intro>
-          Una cuenta de verdad para la plata de tus créditos, con todo lo que
-          necesitás para moverla.
-        </Intro>
-        <Grilla>
-          {BENEFICIOS.map(({ id, titulo, detalle, icono }) => (
-            <Item key={id}>
-              <Disco aria-hidden="true">
-                <IconoBeneficio nombre={icono} />
-              </Disco>
-              <TituloItem>{titulo}</TituloItem>
-              <TextoItem>{detalle}</TextoItem>
-            </Item>
-          ))}
-        </Grilla>
-      </Seccion>
+    <Banda>
+      <Ancho>
+        <Seccion>
+          <TituloSeccion>Qué te damos</TituloSeccion>
+          <Intro>
+            Una cuenta de verdad para la plata de tus créditos, con todo lo que
+            necesitás para moverla.
+          </Intro>
+          <Grilla>
+            {BENEFICIOS.map(({ id, titulo, detalle, icono }) => (
+              <Item key={id}>
+                <Disco aria-hidden="true">
+                  <IconoBeneficio nombre={icono} />
+                </Disco>
+                <TituloItem>{titulo}</TituloItem>
+                <TextoItem>{detalle}</TextoItem>
+              </Item>
+            ))}
+          </Grilla>
+        </Seccion>
+      </Ancho>
+    </Banda>
 
-      <Seccion>
-        <TituloSeccion>Cómo es el camino</TituloSeccion>
-        <Intro>
-          Cuatro pasos, todos acá adentro. Lo que cargás queda guardado: podés
-          frenar y seguir después.
-        </Intro>
-        <Grilla>
-          {PASOS.map(({ id, numero, titulo, detalle }) => (
-            <Item key={id}>
-              <Disco aria-hidden="true">{numero}</Disco>
-              <TituloItem>{titulo}</TituloItem>
-              <TextoItem>{detalle}</TextoItem>
-            </Item>
-          ))}
-        </Grilla>
-      </Seccion>
+    <BandaGris>
+      <Ancho>
+        <Seccion>
+          <TituloSeccion>Cómo es el camino</TituloSeccion>
+          <Intro>
+            Cuatro pasos, todos acá adentro. Lo que cargás queda guardado: podés
+            frenar y seguir después.
+          </Intro>
+          <Grilla>
+            {PASOS.map(({ id, numero, titulo, detalle }) => (
+              <Item key={id}>
+                <Disco aria-hidden="true">{numero}</Disco>
+                <TituloItem>{titulo}</TituloItem>
+                <TextoItem>{detalle}</TextoItem>
+              </Item>
+            ))}
+          </Grilla>
+        </Seccion>
+      </Ancho>
+    </BandaGris>
 
-      <Franja>
-        <TituloSeccion>{CIERRE.titulo}</TituloSeccion>
-        <Intro>{CIERRE.detalle}</Intro>
-        <Acciones>
-          <Button
-            tone="brand"
-            role="primary"
-            size="large"
-            type="button"
-            onClick={onIngresar}
-          >
-            Ingresar
-          </Button>
-        </Acciones>
-      </Franja>
+    <BandaCierre>
+      <Ancho>
+        <Cierre>
+          <TituloSeccion>{CIERRE.titulo}</TituloSeccion>
+          <Intro>{CIERRE.detalle}</Intro>
+          <Acciones>
+            <Button
+              tone="brand"
+              role="primary"
+              size="large"
+              type="button"
+              onClick={onIngresar}
+            >
+              Ingresar
+            </Button>
+          </Acciones>
+        </Cierre>
+      </Ancho>
+    </BandaCierre>
 
-      <Pie>
-        <Typography variant="small">
-          {PRODUCTO} — la cuenta CVU para administrar los créditos que tomás con{" "}
-          {OTORGANTE}.
-        </Typography>
-      </Pie>
-    </Ancho>
+    <BandaPie>
+      <Ancho>
+        <Pie>
+          <Typography variant="small">
+            {PRODUCTO} — la cuenta CVU para administrar los créditos que tomás
+            con {OTORGANTE}.
+          </Typography>
+        </Pie>
+      </Ancho>
+    </BandaPie>
   </Pagina>
 );
 

@@ -60,9 +60,7 @@ describe("App mount", () => {
 
   it("muestra el aviso de alta cuando ningún sujeto está aceptado", () => {
     renderWith(sesion([{ sujetoId: "1", estado: "en_revision" }]));
-    expect(
-      screen.getByText("Tu cuenta todavía está en proceso de alta")
-    ).toBeTruthy();
+    expect(screen.getByText("Recibimos tu alta")).toBeTruthy();
   });
 
   it("sin sujeto no le pide el CUIT: el alta la abre el back en el registro", async () => {
@@ -105,8 +103,6 @@ describe("App mount", () => {
         error: null,
       },
     });
-    expect(
-      screen.getByText("Tu cuenta todavía está en proceso de alta")
-    ).toBeTruthy();
+    expect(screen.getByText("Recibimos tu alta")).toBeTruthy();
   });
 });

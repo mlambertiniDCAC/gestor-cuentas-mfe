@@ -27,6 +27,9 @@ export const RESULTADO = {
   EN_REVISION: "review_needed",
 };
 
+export const vuelveDeValidacion = (search) =>
+  new URLSearchParams(search ?? "").has(PARAM_RETORNO.RESULTADO);
+
 const EN_REVISION = {
   titulo: "Validación en revisión",
   mensaje:

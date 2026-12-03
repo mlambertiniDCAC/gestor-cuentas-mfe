@@ -35,6 +35,18 @@ export const ESTADO_MENSAJE = {
   [COMPLIANCE_ESTADO.ELIMINADO]: "Tu alta fue dada de baja.",
 };
 
+export const ESTADO_TITULO = {
+  [COMPLIANCE_ESTADO.EN_REVISION]: "Recibimos tu alta",
+  [COMPLIANCE_ESTADO.ACEPTADO_SIN_FIRMA]: "Tu alta fue aprobada",
+  [COMPLIANCE_ESTADO.ACEPTADO]: "Tu cuenta está activa",
+  [COMPLIANCE_ESTADO.RECHAZADO]: "Tu alta fue rechazada",
+  [COMPLIANCE_ESTADO.BLOQUEADO]: "Tu cuenta está bloqueada",
+  [COMPLIANCE_ESTADO.ELIMINADO]: "Tu alta fue dada de baja",
+};
+
+export const tituloDeEstado = (estado) =>
+  ESTADO_TITULO[estado] ?? "Tu cuenta todavía está en proceso de alta";
+
 export const mensajeDeEstado = (estado) =>
   ESTADO_MENSAJE[estado] ?? "No pudimos determinar el estado de tu alta.";
 

@@ -27,6 +27,7 @@ import {
   CONDICION_LEGAL,
   STEP,
   cabeceraDe,
+  pasoSiguienteDe,
   pasosDe,
   pasosDelTimeline,
 } from "../lib/flujos";
@@ -41,7 +42,12 @@ import {
   valoresARegulaciones,
 } from "../lib/presentacion";
 import { Columna, WrapperArriba } from "../components/FormCard";
-import { PARAM_RETORNO, irAValidacion, retornoDe } from "../lib/identidad";
+import {
+  PARAM_RETORNO,
+  irAValidacion,
+  retornoDe,
+  vuelveDeValidacion,
+} from "../lib/identidad";
 import { limpiarDeLaQuery, queryActual } from "src/lib/navegar";
 import VolverLink from "src/components/VolverLink";
 import { logout } from "src/features/auth/authSlice";
@@ -61,6 +67,26 @@ const AVISO_DEL_PASO = {
 
 const NO_PUDIMOS_SALIR =
   "No pudimos abrir la validación de identidad. Probá de nuevo.";
+
+const PantallaDelAlta = ({ condicionLegal, indice, onSalir, children }) => (
+  <WrapperArriba>
+    <Columna>
+      <VolverLink onClick={onSalir}>Salir del alta</VolverLink>
+      <Timeline
+        steps={pasosDelTimeline(condicionLegal)}
+        currentStepId={indice}
+      />
+      {children}
+    </Columna>
+  </WrapperArriba>
+);
+
+PantallaDelAlta.propTypes = {
+  condicionLegal: PropTypes.string,
+  indice: PropTypes.number.isRequired,
+  onSalir: PropTypes.func.isRequired,
+  children: PropTypes.node.isRequired,
+};
 
 const etiquetaDeIdentidad = (puedeSeguir, chequeoFallado) => {
   if (puedeSeguir) return "Continuar";
@@ -88,6 +114,7 @@ const AltaPage = ({ sujetoId }) => {
   const dispatch = useDispatch();
   const {
     draftStatus,
+    draftCargado,
     condicionLegal,
     tipoSocietario,
     formValues,
@@ -105,6 +132,9 @@ const AltaPage = ({ sujetoId }) => {
   const [faltaAlgo, setFaltaAlgo] = useState(false);
   const [errorDeSalida, setErrorDeSalida] = useState(null);
   const [retorno] = useState(() => retornoDe(queryActual()));
+  const [volvioDeValidacion] = useState(() =>
+    vuelveDeValidacion(queryActual())
+  );
   const esPasoDeIdentidad =
     paso === STEP.DOS && condicionLegal === CONDICION_LEGAL.PF;
 
@@ -121,6 +151,11 @@ const AltaPage = ({ sujetoId }) => {
     if (draftStatus === "idle" && sujetoId) dispatch(fetchDraft({ sujetoId }));
   }, [dispatch, draftStatus, sujetoId]);
 
+  useEffect(() => {
+    if (volvioDeValidacion && condicionLegal === CONDICION_LEGAL.PF)
+      dispatch(irAPaso(STEP.DOS));
+  }, [dispatch, volvioDeValidacion, condicionLegal]);
+
   const camposDelPaso = paso ? campos[paso] : null;
   const guardadosDelPaso = useMemo(
     () => (paso ? formValues[paso] : null),
@@ -128,8 +163,7 @@ const AltaPage = ({ sujetoId }) => {
   );
 
   useEffect(() => {
-    if ((draftStatus !== "succeeded" && sujetoId) || !paso || camposDelPaso)
-      return;
+    if ((!draftCargado && sujetoId) || !paso || camposDelPaso) return;
     dispatch(
       fetchStepConfig({
         condicionLegal,
@@ -139,12 +173,30 @@ const AltaPage = ({ sujetoId }) => {
     );
   }, [
     dispatch,
-    draftStatus,
+    draftCargado,
     paso,
     camposDelPaso,
     condicionLegal,
     tipoSocietario,
     sujetoId,
+  ]);
+
+  const pasoSiguiente = paso ? pasoSiguienteDe(condicionLegal, paso) : null;
+  const siguienteSeAnticipa = Boolean(
+    pasoSiguiente &&
+    (pasoSiguiente !== STEP.DOS || condicionLegal === CONDICION_LEGAL.PF)
+  );
+
+  useEffect(() => {
+    if (!camposDelPaso || !siguienteSeAnticipa || campos[pasoSiguiente]) return;
+    dispatch(fetchStepConfig({ condicionLegal, step: pasoSiguiente }));
+  }, [
+    dispatch,
+    camposDelPaso,
+    campos,
+    siguienteSeAnticipa,
+    pasoSiguiente,
+    condicionLegal,
   ]);
 
   useEffect(() => {
@@ -166,6 +218,8 @@ const AltaPage = ({ sujetoId }) => {
   const cabecera =
     cabeceraDe(condicionLegal, paso) ?? cabeceraDe(null, STEP.CERO);
 
+  const salir = () => dispatch(logout());
+
   const reintentarPaso = () =>
     dispatch(
       fetchStepConfig({
@@ -177,7 +231,11 @@ const AltaPage = ({ sujetoId }) => {
 
   if (!camposDelPaso && camposStatus === "failed") {
     return (
-      <WrapperArriba>
+      <PantallaDelAlta
+        condicionLegal={condicionLegal}
+        indice={indice}
+        onSalir={salir}
+      >
         <WizardStepCard onSubmit={(evento) => evento.preventDefault()}>
           <WizardStepCard.Header title="No pudimos cargar este paso" />
           <WizardStepCard.Body>
@@ -197,15 +255,27 @@ const AltaPage = ({ sujetoId }) => {
             </Button>
           </WizardStepCard.Footer>
         </WizardStepCard>
-      </WrapperArriba>
+      </PantallaDelAlta>
     );
   }
 
-  if ((draftStatus !== "succeeded" && sujetoId) || !camposDelPaso) {
+  if ((!draftCargado && sujetoId) || !camposDelPaso) {
     return (
-      <WrapperArriba>
-        <Skeleton width="100%" height="240px" />
-      </WrapperArriba>
+      <PantallaDelAlta
+        condicionLegal={condicionLegal}
+        indice={indice}
+        onSalir={salir}
+      >
+        <WizardStepCard onSubmit={(evento) => evento.preventDefault()}>
+          <WizardStepCard.Header
+            title={cabecera.titulo}
+            subtitle={cabecera.bajada}
+          />
+          <WizardStepCard.Body>
+            <Skeleton width="100%" height="200px" />
+          </WizardStepCard.Body>
+        </WizardStepCard>
+      </PantallaDelAlta>
     );
   }
 
@@ -287,96 +357,90 @@ const AltaPage = ({ sujetoId }) => {
   };
 
   return (
-    <WrapperArriba>
-      <Columna>
-        <VolverLink onClick={() => dispatch(logout())}>
-          Salir del alta
-        </VolverLink>
-        <Timeline
-          steps={pasosDelTimeline(condicionLegal)}
-          currentStepId={indice}
+    <PantallaDelAlta
+      condicionLegal={condicionLegal}
+      indice={indice}
+      onSalir={salir}
+    >
+      <WizardStepCard onSubmit={enviar}>
+        <WizardStepCard.Header
+          title={cabecera.titulo}
+          subtitle={cabecera.bajada}
         />
-        <WizardStepCard onSubmit={enviar}>
-          <WizardStepCard.Header
-            title={cabecera.titulo}
-            subtitle={cabecera.bajada}
-          />
-          <WizardStepCard.Body gap={24}>
-            {esPasoDeIdentidad ? (
-              <ValidacionIdentidad
-                validada={identidad.validada}
-                verificando={verificandoIdentidad}
-                enCurso={identidad.enCurso}
-                error={errorDeSalida ?? identidad.error ?? undefined}
-                retorno={retorno}
-              />
-            ) : paso === STEP.DOS ? (
-              <DocumentosDelPaso
+        <WizardStepCard.Body gap={24}>
+          {esPasoDeIdentidad ? (
+            <ValidacionIdentidad
+              validada={identidad.validada}
+              verificando={verificandoIdentidad}
+              enCurso={identidad.enCurso}
+              error={errorDeSalida ?? identidad.error ?? undefined}
+              retorno={retorno}
+            />
+          ) : paso === STEP.DOS ? (
+            <DocumentosDelPaso
+              campos={camposDelPaso}
+              tipoSocietario={tipoSocietario}
+              archivos={archivos}
+              cargados={cargados}
+              omitidos={omitidos}
+              onArchivo={(codigo, file) =>
+                setArchivos((previos) => ({ ...previos, [codigo]: file }))
+              }
+              onOmitir={(codigo, omitido, motivo) => {
+                setArchivos((previos) => ({ ...previos, [codigo]: null }));
+                setOmitidos((previos) => {
+                  const siguiente = { ...previos };
+                  if (omitido) siguiente[codigo] = { motivo };
+                  else delete siguiente[codigo];
+                  return siguiente;
+                });
+              }}
+            />
+          ) : (
+            <>
+              {paso === STEP.FINAL && <TextoDeTerminos />}
+              <CamposDelPaso
                 campos={camposDelPaso}
-                tipoSocietario={tipoSocietario}
-                archivos={archivos}
-                cargados={cargados}
-                omitidos={omitidos}
-                onArchivo={(codigo, file) =>
-                  setArchivos((previos) => ({ ...previos, [codigo]: file }))
+                valores={valores}
+                onChange={(nombre, valor) =>
+                  setValores((previos) => ({ ...previos, [nombre]: valor }))
                 }
-                onOmitir={(codigo, omitido, motivo) => {
-                  setArchivos((previos) => ({ ...previos, [codigo]: null }));
-                  setOmitidos((previos) => {
-                    const siguiente = { ...previos };
-                    if (omitido) siguiente[codigo] = { motivo };
-                    else delete siguiente[codigo];
-                    return siguiente;
-                  });
-                }}
               />
-            ) : (
-              <>
-                {paso === STEP.FINAL && <TextoDeTerminos />}
-                <CamposDelPaso
-                  campos={camposDelPaso}
-                  valores={valores}
-                  onChange={(nombre, valor) =>
-                    setValores((previos) => ({ ...previos, [nombre]: valor }))
-                  }
-                />
-              </>
-            )}
-            {faltaAlgo && (
-              <InfoMessage
-                variant="warning"
-                message="Te falta cargar alguno de los documentos obligatorios."
-              />
-            )}
-            {guardadoError && (
-              <InfoMessage variant="danger" message={guardadoError} />
-            )}
-            {AVISO_DEL_PASO[paso] && <InfoAlert {...AVISO_DEL_PASO[paso]} />}
-          </WizardStepCard.Body>
-          <WizardStepCard.Footer
-            onPrevious={
-              pasoAnterior ? () => dispatch(irAPaso(pasoAnterior)) : undefined
-            }
-            previousLabel="Volver"
-            nextLabel={etiquetaDelBoton()}
-            isNextLoading={
-              guardadoStatus === "loading" ||
-              identidad.arranqueStatus === "loading"
-            }
-            isNextDisabled={
-              guardadoStatus === "loading" ||
-              sinElegir ||
-              sinAceptar ||
-              sinRegular ||
-              sinCompletar ||
-              (esPasoDeIdentidad &&
-                (verificandoIdentidad ||
-                  identidad.arranqueStatus === "loading"))
-            }
-          />
-        </WizardStepCard>
-      </Columna>
-    </WrapperArriba>
+            </>
+          )}
+          {faltaAlgo && (
+            <InfoMessage
+              variant="warning"
+              message="Te falta cargar alguno de los documentos obligatorios."
+            />
+          )}
+          {guardadoError && (
+            <InfoMessage variant="danger" message={guardadoError} />
+          )}
+          {AVISO_DEL_PASO[paso] && <InfoAlert {...AVISO_DEL_PASO[paso]} />}
+        </WizardStepCard.Body>
+        <WizardStepCard.Footer
+          onPrevious={
+            pasoAnterior ? () => dispatch(irAPaso(pasoAnterior)) : undefined
+          }
+          previousLabel="Volver"
+          nextLabel={etiquetaDelBoton()}
+          isNextLoading={
+            guardadoStatus === "loading" ||
+            identidad.arranqueStatus === "loading"
+          }
+          isNextDisabled={
+            guardadoStatus === "loading" ||
+            sinElegir ||
+            sinAceptar ||
+            sinRegular ||
+            sinCompletar ||
+            (esPasoDeIdentidad &&
+              (verificandoIdentidad || identidad.arranqueStatus === "loading"))
+          }
+        />
+      </WizardStepCard>
+    </PantallaDelAlta>
   );
 };
 

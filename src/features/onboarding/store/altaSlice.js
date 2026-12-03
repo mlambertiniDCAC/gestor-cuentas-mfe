@@ -17,6 +17,7 @@ import {
 const initialState = {
   draftStatus: "idle",
   draftError: null,
+  draftCargado: false,
   condicionLegal: null,
   tipoSocietario: null,
   completados: [],
@@ -56,10 +57,12 @@ const altaSlice = createSlice({
       })
       .addCase(fetchDraft.fulfilled, (state, action) => {
         state.draftStatus = "succeeded";
+        state.draftCargado = true;
         leerDraft(state, action.payload);
       })
       .addCase(fetchDraft.rejected, (state, action) => {
         state.draftStatus = "succeeded";
+        state.draftCargado = true;
         state.draftError = action.payload?.message ?? null;
         if (action.payload?.status === 404) state.completados = [];
       })
