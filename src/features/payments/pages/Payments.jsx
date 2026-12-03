@@ -126,13 +126,23 @@ const Payments = () => {
     );
   }
 
+  const refrescando = status === "loading";
+  const hayMovimientos = Boolean(
+    pending.length || scheduled.length || history.length
+  );
+  const seMuestraLaLista = status === "succeeded" || hayMovimientos;
+
   const tabs = [
     {
       id: TAB.PENDING,
       label: "Pendientes de autorizar",
-      count: pending.length,
+      count: refrescando ? undefined : pending.length,
     },
-    { id: TAB.SCHEDULED, label: "Programados", count: scheduled.length },
+    {
+      id: TAB.SCHEDULED,
+      label: "Programados",
+      count: refrescando ? undefined : scheduled.length,
+    },
     { id: TAB.HISTORY, label: "Historial" },
   ];
 
@@ -180,11 +190,10 @@ const Payments = () => {
           </Button>
         </Column>
       )}
-      {status === "loading" &&
-        !pending.length &&
-        !scheduled.length &&
-        !history.length && <Skeleton width="100%" height="160px" />}
-      {status === "succeeded" && activeTab === TAB.PENDING && (
+      {refrescando && !hayMovimientos && (
+        <Skeleton width="100%" height="160px" />
+      )}
+      {seMuestraLaLista && activeTab === TAB.PENDING && (
         <>
           {pending.length > 0 && (
             <Button
@@ -214,14 +223,14 @@ const Payments = () => {
           />
         </>
       )}
-      {status === "succeeded" && activeTab === TAB.SCHEDULED && (
+      {seMuestraLaLista && activeTab === TAB.SCHEDULED && (
         <MovementsTable
           movements={scheduled}
           emptyText="No tenés pagos programados."
           dateField="fechaEjecucionTexto"
         />
       )}
-      {status === "succeeded" && activeTab === TAB.HISTORY && (
+      {seMuestraLaLista && activeTab === TAB.HISTORY && (
         <MovementsTable
           movements={history}
           emptyText="Todavía no hay movimientos."
