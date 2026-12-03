@@ -99,7 +99,7 @@ export const buildCreatePayload = (values, cuentaCvuId) => {
     motivo: "TRANSFERENCIA",
     metodoDePago: Number(values.metodoDePago),
     motivoPago: values.motivoPago,
-    ...(values.detalle?.trim() ? { detalle: values.detalle.trim() } : {}),
+    ...(values.detalle?.trim() ? { conceptoRef: values.detalle.trim() } : {}),
     ...(esProgramado(values)
       ? { fechaProgramada: values.fechaProgramada }
       : {}),
