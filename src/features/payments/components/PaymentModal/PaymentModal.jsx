@@ -120,6 +120,8 @@ const PaymentModal = ({ open, onClose, account }) => {
         <PaymentResult
           kind={resultKind}
           fechaTexto={fechaTexto(values.fechaProgramada)}
+          destino={values.destino.trim()}
+          montoTexto={created?.montoTotalTexto}
           onDone={handleClose}
         />
       )}

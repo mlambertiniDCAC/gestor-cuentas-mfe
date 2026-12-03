@@ -56,3 +56,21 @@ propósito en dos funciones distintas para que nadie las unifique sin querer.
 El concepto y los mails de aviso viven detrás de "+ Agregar un concepto o avisar por mail".
 Si la persona ya venía con alguno cargado (porque volvió del resumen), la sección aparece
 abierta.
+
+## Los otros dos pasos
+
+Eran dos pantallas desnudas: una tabla de etiqueta/valor y un título suelto con un botón.
+Las dos siguen el mismo patrón que el resto de la app, el de las cards de dcp: lo que es dato
+va adentro de un panel gris, y los botones quedan en un pie separado por un filete.
+
+**El resumen** abre con a quién le pagás —un disco con la inicial y el alias, no una fila más
+de la tabla—, y abajo el panel gris con el desglose: cuándo, monto, retención, un filete y el
+total en grande. Al pie, en gris, qué va a pasar si autorizás ("la plata sale de tu cuenta",
+o que queda listo para ese día si está programado).
+
+**El final** es el patrón del `TaxesAndServicesSuccess` de dcp: un panel gris alto con un
+ícono en dos anillos —el de afuera claro, el de adentro pleno—, el título y, debajo, cuánto y
+a quién. El color y el ícono salen del resultado: verde con tilde si se envió, celeste con
+reloj si quedó programado, amarillo con reloj si quedó pendiente de autorización. Antes decía
+"Pago enviado" y nada más: no confirmaba ni el monto ni el destinatario, que es lo único que
+alguien quiere ver después de apretar Autorizar.

@@ -36,5 +36,26 @@ cabecera con el nombre de la cuenta.
 - El total y el detalle se reparten la card por mitades (`flex: 1 1 0` en los dos grupos), no
   van pegados uno al lado del otro. Es lo que hace que el número grande respire.
 
+### El número grande es el saldo, no el simulado
+
+`GET /v1/cuentas/me` trae dos montos y no son intercambiables:
+
+- **`saldo`** es la plata de la cuenta.
+- **`saldo_simulado`** es ese saldo menos las transferencias pendientes de autorización
+  (monto más retención). Es lo que se puede gastar hoy.
+
+La tarjeta mostraba el simulado en grande y el saldo al lado, con la etiqueta "En cuenta". El
+resultado era que **dejar un pago pendiente bajaba el saldo**: el número grande caía aunque no
+hubiera salido un peso, y al lado aparecía un número más alto sin explicación.
+
+Ahora el grande es `saldo`, que es lo que la persona entiende por "lo que tengo". El simulado
+pasa al costado como **"Disponible"**, y solo aparece cuando difiere, con una línea que dice
+por qué: el resto está comprometido en pagos pendientes. Sin pendientes no se muestra nada,
+en vez de repetir el mismo número dos veces.
+
+El `saldo_simulado` se pensó para el modal de crear un pago —ahí es donde importa saber con
+cuánto se puede operar—, no para el encabezado de la tarjeta. El modal del MFE todavía no
+muestra ningún saldo: ese es el próximo paso, no esto.
+
 Lo que no está y en dcp sí: "A acreditar" y la línea del anticipo. Acá no hay anticipos ni
 acreditaciones diferidas — todo lo que entra a la CVU ya está disponible.
