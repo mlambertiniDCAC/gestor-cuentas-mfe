@@ -99,6 +99,49 @@ describe("Payments page", () => {
     );
   });
 
+  it("mientras refresca no muestra el conteo viejo en la pestaña", async () => {
+    renderPage();
+    expect(await screen.findByText("Pendiente uno")).toBeTruthy();
+    expect(
+      screen.getByRole("tab", { name: "Pendientes de autorizar (1)" })
+    ).toBeTruthy();
+
+    let liberar;
+    get.mockImplementation((url) =>
+      url === "/v1/cuentas/me"
+        ? Promise.resolve({ data: { code: 200, data: [account] } })
+        : new Promise((resolve) => {
+            liberar = () =>
+              resolve({
+                data: {
+                  code: 200,
+                  data: [...movements, { ...movements[0], id: 9 }],
+                },
+              });
+          })
+    );
+    post.mockResolvedValueOnce({
+      data: { code: 200, data: { message: "ok" } },
+    });
+    fireEvent.click(screen.getAllByRole("button", { name: "Autorizar" })[0]);
+
+    await waitFor(() =>
+      expect(
+        screen.getByRole("tab", { name: "Pendientes de autorizar" })
+      ).toBeTruthy()
+    );
+    expect(
+      screen.queryByRole("tab", { name: "Pendientes de autorizar (1)" })
+    ).toBeNull();
+
+    liberar();
+    await waitFor(() =>
+      expect(
+        screen.getByRole("tab", { name: "Pendientes de autorizar (2)" })
+      ).toBeTruthy()
+    );
+  });
+
   it("lists pending payments by default", async () => {
     renderPage();
     expect(await screen.findByText("Pendiente uno")).toBeTruthy();
