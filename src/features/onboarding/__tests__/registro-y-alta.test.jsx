@@ -291,6 +291,27 @@ describe("alta de persona física", () => {
     expect(screen.getByText("T\u00e9rminos y condiciones")).toBeTruthy();
   });
 
+  it("mientras se mira un paso ya se pide la config del siguiente", async () => {
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Elegí tu ocupación");
+
+    await waitFor(() =>
+      expect(get).toHaveBeenCalledWith(
+        expect.stringContaining("/steps"),
+        expect.objectContaining({
+          params: expect.objectContaining({ flujo: "alta_cvu_pf", step: 2 }),
+        })
+      )
+    );
+  });
+
   it("en el paso 1 pide ocupación, sujeto obligado y PEP", async () => {
     responder({
       "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
@@ -482,13 +503,33 @@ describe("estado del alta", () => {
     ).toBeTruthy();
   });
 
+  it("el alta enviada ofrece volver al inicio y nada de la sesión", async () => {
+    responder({});
+    post.mockResolvedValue({ data: {} });
+    const store = renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_revision" }])
+    );
+
+    expect(await screen.findByText("Recibimos tu alta")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Cerrar sesión" })).toBeNull();
+    expect(
+      screen.queryByRole("button", { name: "Actualizar estado" })
+    ).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Volver al inicio" }));
+    await waitFor(() => expect(store.getState().auth.token).toBeNull());
+  });
+
   it("un alta rechazada no vuelve a abrir el formulario", async () => {
     responder({});
     renderCon(
       AltaContainer,
       sesionCon([{ sujetoId: REF_EXTERNA, estado: "rechazado" }])
     );
-    expect(await screen.findByText(/Tu alta fue rechazada/)).toBeTruthy();
+    expect(
+      await screen.findByText(/Escribinos para saber cómo seguir/)
+    ).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Continuar" })).toBeNull();
   });
 });
@@ -811,6 +852,28 @@ describe("la validación de identidad de una física", () => {
     responder(draftConInfoPersonal());
     abrirAlta();
     expect(await screen.findByText("Validación en revisión")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+    expect(
+      await screen.findByText(
+        "Acepto los términos y condiciones de deCampoCréditos"
+      )
+    ).toBeTruthy();
+  });
+
+  it("al volver de 4i con éxito cae en el paso de identidad, no en los términos", async () => {
+    queryActual.mockReturnValue("?resultado=success");
+    responder(draftConInfoPersonal({ identidad: { validada: true } }));
+    abrirAlta();
+
+    expect(
+      await screen.findByText(
+        "Tu identidad ya está validada. Continuá para aceptar los términos y condiciones."
+      )
+    ).toBeTruthy();
+    expect(
+      screen.queryByText("Acepto los términos y condiciones de deCampoCréditos")
+    ).toBeNull();
+
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     expect(
       await screen.findByText(

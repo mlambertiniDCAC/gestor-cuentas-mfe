@@ -258,6 +258,26 @@ despacha `logout()` — se cierra la sesión y la app vuelve a la landing.
 No se pierde nada: cada paso se guarda en el draft del back apenas se confirma. Al volver a
 entrar, el alta se retoma en el primer paso sin completar.
 
+## El formulario no se va y vuelve al avanzar
+
+Avanzar de paso disparaba dos pantallas de carga que tapaban todo el alta, y la persona veía
+el formulario desaparecer y volver a cada "Continuar":
+
+- **El refetch del draft.** Después de guardar un paso, `AltaPage` vuelve a pedir el draft.
+  Eso dejaba `draftStatus` en `loading`, y el render se iba al `Skeleton` de página entera.
+  Ahora el guard mira `draftCargado` —que `altaSlice` prende la primera vez que el draft
+  llega, y no apaga nunca—, así que el refetch es silencioso.
+- **La config del paso nuevo.** Los campos de cada paso los manda el back y se piden por
+  paso, así que el siguiente arrancaba vacío. `AltaPage` ahora pide la config del paso
+  siguiente mientras la persona mira el actual: cuando aprieta "Continuar" ya está cacheada.
+
+  La anticipación se saltea un caso: el `step_2` de una jurídica, cuya config depende del
+  `tipo_societario` que recién se elige en el paso anterior. Pedirlo antes cachearía la lista
+  de documentos equivocada.
+
+Lo que quede por cargar ya no borra la pantalla: el link de salida, el Timeline y la cabecera
+de la card se quedan quietos y el `Skeleton` ocupa solo el cuerpo (`PantallaDelAlta`).
+
 ## Los documentos de persona jurídica
 
 El `step_2` se pide con `tipo_societario`, y la respuesta trae un grupo por tipo
@@ -339,6 +359,17 @@ y la persona queda sin forma de terminar el alta. Acá ese caso deja "Continuar"
 depende de ella, el back acepta el `step_final` sin la identidad validada, y la pantalla de
 estado la espera con la tarjeta.
 
+Al volver de 4i, el alta **aterriza en el paso de identidad**, no en los términos. Con la
+identidad ya validada `selectPasoActual` daría el `step_2` por completado y pasaría de largo:
+la persona terminaba la biometría y aparecía en términos y condiciones sin que nada le
+confirmara que la validación salió bien. `vuelveDeValidacion()` detecta el parámetro
+`resultado` en la query —cualquiera sea su valor, también `success`, que `retornoDe()` no
+reporta— y `AltaPage` fuerza `irAPaso(STEP.DOS)`. Ahí la persona lee "Tu identidad ya está
+validada" y avanza ella con "Continuar".
+
+Esto vale solo para la vuelta de 4i. Quien entra de nuevo más tarde con la identidad ya
+validada sigue cayendo directo en los términos: no hay nada nuevo que mostrarle.
+
 Mientras `IDENTIDAD_FRONT_RETORNO_URL` apunte a otra app (ver
 `docs/pendientes-del-back.md`), nada de esto se rompe: la persona vuelve a entrar al MFE y el
 paso la encuentra ya validada por `GET /v1/identidad/me`.
@@ -346,5 +377,16 @@ paso la encuentra ya validada por `GET /v1/identidad/me`.
 ## Qué habilita operar
 
 La cuenta CVU nace cuando un admin acepta el compliance, y la promoción a `usuario` ocurre
-**solo en el login**. Así que después de que el alta sea aceptada hay que volver a entrar: la
-pantalla de estado tiene "Actualizar estado" y "Cerrar sesión" justamente para eso.
+**solo en el login**. De ahí la única acción de la pantalla de estado: "Volver al inicio",
+que cierra la sesión y deja a la persona en la landing, lista para entrar de nuevo cuando le
+avisen.
+
+Antes había dos botones y ninguno servía. "Actualizar estado" solo repetía
+`GET /v1/onboarding/compliance`: podía llegar a mostrar `aceptado` mientras la sesión seguía
+en scope `onboarding`, o sea una cuenta "activa" con la que no se puede operar. Y "Cerrar
+sesión" le ponía nombre de sistema a lo único que la persona quiere hacer en una pantalla que
+no la deja hacer nada más: irse.
+
+El título ya no es siempre "Tu cuenta todavía está en proceso de alta" —era falso con un alta
+rechazada, bloqueada o aprobada—: sale de `tituloDeEstado()`, al lado del mensaje de cada
+estado en `lib/estados.js`.
