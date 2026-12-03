@@ -3,6 +3,7 @@ import {
   CAMPO_REGULACION,
   REGULACION,
   alternarRegulacion,
+  camposSinCompletar,
   opcionesEnCards,
   regulacionAConfirmar,
   regulacionesAValores,
@@ -109,5 +110,48 @@ describe("regulaciones", () => {
   it("'ninguna' y desmarcar no piden confirmación", () => {
     expect(regulacionAConfirmar([], [REGULACION.NINGUNA])).toBeNull();
     expect(regulacionAConfirmar([REGULACION.SUJETO_OBLIGADO], [])).toBeNull();
+  });
+});
+
+describe("campos sin completar", () => {
+  const CAMPOS = {
+    ocupacion: { input_type: "select", options: [] },
+    sujeto_obligado: { input_type: "toggle" },
+    persona_expuesta_politicamente: { input_type: "toggle" },
+  };
+
+  it("un select vac\u00edo cuenta como sin completar", () => {
+    expect(camposSinCompletar(CAMPOS, { ocupacion: "" })).toEqual([
+      "ocupacion",
+    ]);
+  });
+
+  it("con el campo elegido no falta nada", () => {
+    expect(camposSinCompletar(CAMPOS, { ocupacion: "Comerciante" })).toEqual(
+      []
+    );
+  });
+
+  it("las regulaciones no entran: tienen su propia pregunta", () => {
+    expect(camposSinCompletar(CAMPOS, { ocupacion: "Comerciante" })).toEqual(
+      []
+    );
+    expect(
+      camposSinCompletar({ sujeto_obligado: { input_type: "toggle" } }, {})
+    ).toEqual([]);
+  });
+
+  it("un toggle en false es una respuesta, no un vac\u00edo", () => {
+    expect(
+      camposSinCompletar(
+        { terminos_condiciones_aceptado: { input_type: "toggle" } },
+        { terminos_condiciones_aceptado: false }
+      )
+    ).toEqual([]);
+  });
+
+  it("un paso sin campos no tiene nada pendiente", () => {
+    expect(camposSinCompletar({}, {})).toEqual([]);
+    expect(camposSinCompletar(undefined, undefined)).toEqual([]);
   });
 });

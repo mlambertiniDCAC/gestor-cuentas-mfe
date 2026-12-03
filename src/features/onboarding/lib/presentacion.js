@@ -17,6 +17,15 @@ export const CAMPOS_DE_REGULACION = Object.values(CAMPO_REGULACION);
 
 export const CAMPOS_EN_CARDS = [CONDICION_LEGAL_CAMPO, TIPO_SOCIETARIO_CAMPO];
 
+const sinValor = (valor) =>
+  valor === undefined || valor === null || valor === "";
+
+export const camposSinCompletar = (campos = {}, valores = {}) =>
+  Object.keys(campos).filter(
+    (nombre) =>
+      !CAMPOS_DE_REGULACION.includes(nombre) && sinValor(valores[nombre])
+  );
+
 export const TERMINOS_CAMPO = "terminos_condiciones_aceptado";
 
 /** Los que se dibujan solos, sin el título de sección arriba. */

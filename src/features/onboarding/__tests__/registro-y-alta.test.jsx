@@ -157,6 +157,11 @@ const responder = (mapa) => {
   });
 };
 
+const elegirOcupacion = async () => {
+  fireEvent.click(screen.getByText("Seleccionar"));
+  fireEvent.click(await screen.findByText("Comerciante"));
+};
+
 const URL_DE_4I = "https://onboarding.4i4id.com/transaction/01J";
 
 beforeEach(() => {
@@ -545,6 +550,7 @@ describe("las regulaciones del paso 1 de una física", () => {
     enElPaso1();
     await screen.findByText("Elegí tu ocupación");
 
+    await elegirOcupacion();
     fireEvent.click(screen.getByText("Persona Expuesta Políticamente"));
     fireEvent.click(await screen.findByRole("button", { name: "Sí, soy" }));
 
@@ -564,6 +570,7 @@ describe("las regulaciones del paso 1 de una física", () => {
     enElPaso1();
     await screen.findByText("Elegí tu ocupación");
 
+    await elegirOcupacion();
     fireEvent.click(screen.getByText("Ninguna de las dos anteriores"));
 
     expect(screen.queryByRole("button", { name: "Sí, soy" })).toBeNull();
@@ -592,6 +599,7 @@ describe("guardar un paso del alta", () => {
       sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
     );
     await screen.findByText("Elegí tu ocupación");
+    await elegirOcupacion();
     fireEvent.click(screen.getByText("Ninguna de las dos anteriores"));
 
     put.mockResolvedValueOnce({
@@ -610,6 +618,30 @@ describe("guardar un paso del alta", () => {
       await screen.findByRole("button", { name: "Validar identidad" })
     ).toBeTruthy();
     expect(screen.queryByText("Condición legal del titular")).toBeNull();
+  });
+});
+
+describe("los campos que el back declara", () => {
+  it("el paso no se manda con la ocupación sin elegir", async () => {
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], { step_0: { condicion_legal: "PF" } }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
+    await screen.findByText("Elegí tu ocupación");
+    fireEvent.click(screen.getByText("Ninguna de las dos anteriores"));
+
+    const continuar = screen.getByRole("button", { name: "Continuar" });
+    expect(continuar.hasAttribute("disabled")).toBe(true);
+
+    await elegirOcupacion();
+
+    expect(
+      screen.getByRole("button", { name: "Continuar" }).hasAttribute("disabled")
+    ).toBe(false);
   });
 });
 

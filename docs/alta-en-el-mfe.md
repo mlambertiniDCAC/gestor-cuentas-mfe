@@ -134,6 +134,26 @@ el número 3.
 Los labels de UI los pone el back en `options[].label`. Los nombres de los campos booleanos no
 tienen label en la configuración, así que los pone el MFE en `lib/etiquetas.js`.
 
+### Todo campo declarado es obligatorio
+
+`FieldConfig` en `ms-compliance` es solo `input_type` y `options`: **no hay marca de
+obligatorio**. Pero el handler de cada paso sí valida, y un campo vacío es un 400 —lo que se
+veía como "Hubo un problema al procesar la solicitud" después de apretar Continuar, sin decir
+cuál falta—.
+
+Así que el front toma **todos** los campos que el step-config declara como obligatorios:
+`camposSinCompletar` (`lib/presentacion.js`) devuelve los que no tienen valor, y mientras haya
+alguno el botón queda deshabilitado, igual que con la condición legal, los términos y las
+regulaciones. Un toggle en `false` es una respuesta, no un vacío.
+
+Las dos regulaciones quedan afuera de esa cuenta porque son una sola pregunta con su propio
+control y su propio guard (`sinRegular`). El paso de documentación de una jurídica también:
+sus valores no viven en el formulario sino en los archivos, y los chequea `faltantes`
+(`lib/documentos.js`).
+
+Si algún día el back declara un campo opcional, esto hay que revisarlo: el step-config
+tendría que decirlo y el front leerlo, en vez de asumir que todo lo declarado se completa.
+
 ## Los controles los elige el front, no el `input_type`
 
 El step-config manda `input_type`, pero **dcp no lo sigue al pie** en su propio alta de

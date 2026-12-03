@@ -36,6 +36,7 @@ import ValidacionIdentidad from "../components/ValidacionIdentidad";
 import { documentosDe, faltantes } from "../lib/documentos";
 import {
   CAMPOS_DE_REGULACION,
+  camposSinCompletar,
   valoresARegulaciones,
 } from "../lib/presentacion";
 import { Columna, Wrapper } from "../components/FormCard";
@@ -273,6 +274,8 @@ const AltaPage = ({ sujetoId }) => {
   const sinRegular =
     CAMPOS_DE_REGULACION.some((campo) => camposDelPaso[campo]) &&
     valoresARegulaciones(valores).length === 0;
+  const sinCompletar =
+    paso !== STEP.DOS && camposSinCompletar(camposDelPaso, valores).length > 0;
 
   const etiquetaDelBoton = () => {
     if (esPasoDeIdentidad)
@@ -358,6 +361,7 @@ const AltaPage = ({ sujetoId }) => {
               sinElegir ||
               sinAceptar ||
               sinRegular ||
+              sinCompletar ||
               (esPasoDeIdentidad &&
                 (verificandoIdentidad ||
                   identidad.arranqueStatus === "loading"))
