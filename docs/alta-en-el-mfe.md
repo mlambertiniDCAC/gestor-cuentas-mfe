@@ -225,6 +225,39 @@ son"— era falsa en los dos lados: `pasosDe` devuelve cuatro para las dos condi
 y los pasos de dcp también son cuatro siempre (`cvuActivationStepsByType`). Lo que cambia
 según la condición legal son las **etiquetas** de los pasos 1 y 2, no la cantidad.
 
+### El Timeline no se mueve entre pasos
+
+Dos cosas lo movían. El `StepItem` medía lo que midiera su etiqueta (`flex: 0 0 auto`) y la
+etiqueta del paso activo va en negrita: al avanzar, el paso que se activaba se ensanchaba y
+corría los círculos de los demás. Y la columna del alta se centraba verticalmente
+(`Wrapper`, `align-items: center`), así que cada card de distinta altura subía o bajaba el
+Timeline.
+
+Ahora los cuatro pasos son columnas iguales (`flex: 1 1 0`) con conectores de ancho fijo, la
+etiqueta reserva dos líneas (`min-height: 2.6em`) y el alta se ancla arriba
+(`WrapperArriba`). Los círculos quedan en el mismo lugar en los cuatro pasos.
+
+## Los términos del último paso son un texto provisorio
+
+El `step_final` solo declara el campo `terminos_condiciones_aceptado`: el back no manda el
+texto de los términos, así que el checkbox quedaba solo, pidiendo aceptar algo que no estaba
+escrito en ninguna parte.
+
+El texto vive en el front, en `src/features/onboarding/lib/terminos.js`, y hoy es **Lorem
+Ipsum**: un placeholder hasta que llegue el texto legal definitivo. `TextoDeTerminos` lo
+muestra en un bloque con scroll y, arriba, un aviso de que es provisorio — el aviso está para
+que nadie lo confunda con los términos de verdad, y se va junto con el texto cuando se
+reemplace. Cambiar el texto es editar ese archivo y borrar `AVISO_DE_TERMINOS`.
+
+## Salir del alta
+
+El alta se abre con sesión (la del registro o la del login) y ocupa la pantalla entera: sin
+una salida, quien entra queda adentro. Arriba del Timeline va **Salir del alta**, que
+despacha `logout()` — se cierra la sesión y la app vuelve a la landing.
+
+No se pierde nada: cada paso se guarda en el draft del back apenas se confirma. Al volver a
+entrar, el alta se retoma en el primer paso sin completar.
+
 ## Los documentos de persona jurídica
 
 El `step_2` se pide con `tipo_societario`, y la respuesta trae un grupo por tipo

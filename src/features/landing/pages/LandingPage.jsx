@@ -1,6 +1,6 @@
 import PropTypes from "prop-types";
 import styled from "styled-components";
-import { hasta } from "src/assets/breakpoints";
+import { desde, hasta } from "src/assets/breakpoints";
 import { Typography } from "src/components/Typography";
 import { Button } from "src/components/Button";
 import Marca from "src/components/Marca";
@@ -25,12 +25,16 @@ const Pagina = styled.div`
 `;
 
 const Ancho = styled.div`
-  max-width: 960px;
+  max-width: 1180px;
   margin: 0 auto;
   padding: 0 24px;
 
   ${hasta("mobile")} {
     padding: 0 16px;
+  }
+
+  ${desde("desktop")} {
+    padding: 0 40px;
   }
 `;
 
@@ -74,6 +78,11 @@ const Hero = styled.section`
   ${hasta("tablet")} {
     padding: 48px 0 40px;
   }
+
+  ${desde("desktop")} {
+    gap: 32px;
+    padding: 104px 0 88px;
+  }
 `;
 
 const Titular = styled.h1`
@@ -112,6 +121,15 @@ const Titular = styled.h1`
       font-size: 28px;
     }
   }
+
+  ${desde("desktop")} {
+    span {
+      font-size: 42px;
+    }
+    strong {
+      font-size: 62px;
+    }
+  }
 `;
 
 const Bajada = styled.p`
@@ -121,6 +139,11 @@ const Bajada = styled.p`
   font-size: 17px;
   font-weight: 300;
   line-height: 1.6;
+
+  ${desde("desktop")} {
+    max-width: 660px;
+    font-size: 20px;
+  }
 `;
 
 const Seccion = styled.section`
@@ -135,6 +158,11 @@ const Seccion = styled.section`
   ${hasta("tablet")} {
     padding: 40px 0;
   }
+
+  ${desde("desktop")} {
+    gap: 16px;
+    padding: 80px 0;
+  }
 `;
 
 const TituloSeccion = styled.h2`
@@ -147,6 +175,10 @@ const TituloSeccion = styled.h2`
   ${hasta("mobile")} {
     font-size: 24px;
   }
+
+  ${desde("desktop")} {
+    font-size: 38px;
+  }
 `;
 
 const Intro = styled.p`
@@ -156,6 +188,12 @@ const Intro = styled.p`
   font-size: 15px;
   font-weight: 300;
   line-height: 1.6;
+
+  ${desde("desktop")} {
+    max-width: 640px;
+    margin-bottom: 28px;
+    font-size: 17px;
+  }
 `;
 
 const Grilla = styled.div`
@@ -168,6 +206,10 @@ const Grilla = styled.div`
 
   ${hasta("mobile")} {
     gap: 32px;
+  }
+
+  ${desde("desktop")} {
+    gap: 48px 40px;
   }
 `;
 
@@ -183,6 +225,12 @@ const Item = styled.div`
     flex-basis: 100%;
     max-width: 320px;
   }
+
+  ${desde("desktop")} {
+    flex-basis: 260px;
+    max-width: 330px;
+    gap: 14px;
+  }
 `;
 
 const Disco = styled.span`
@@ -191,6 +239,7 @@ const Disco = styled.span`
   justify-content: center;
   width: 76px;
   height: 76px;
+  flex-shrink: 0;
   border-radius: 50%;
   background: ${({ theme }) => theme.colors.lightBlue[50]};
   color: ${({ theme }) => theme.colors.blue[500]};
@@ -205,6 +254,10 @@ const TituloItem = styled.h3`
   font-size: 18px;
   font-style: italic;
   font-weight: 700;
+
+  ${desde("desktop")} {
+    font-size: 20px;
+  }
 `;
 
 const TextoItem = styled.p`
@@ -213,6 +266,10 @@ const TextoItem = styled.p`
   font-size: 14px;
   font-weight: 300;
   line-height: 1.6;
+
+  ${desde("desktop")} {
+    font-size: 16px;
+  }
 `;
 
 const Franja = styled.section`
@@ -225,6 +282,11 @@ const Franja = styled.section`
   text-align: center;
   border-radius: 3px;
   background: ${({ theme }) => theme.colors.blue[50]};
+
+  ${desde("desktop")} {
+    margin: 40px 0 88px;
+    padding: 56px 40px;
+  }
 `;
 
 const Pie = styled.footer`

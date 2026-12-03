@@ -6,6 +6,8 @@ export const bp = {
 
 export const hasta = (nombre) => `@media (max-width: ${bp[nombre]})`;
 
+export const desde = (nombre) => `@media (min-width: ${bp[nombre]})`;
+
 /**
  * Anchos del sidebar, con la misma idea que dcp-frontend
  * (`src/layout/constants.js`): por debajo del corte va colapsado a solo

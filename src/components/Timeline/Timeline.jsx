@@ -23,10 +23,11 @@ const Container = styled.div`
 
 const StepItem = styled.div`
   display: flex;
+  flex: 1 1 0;
+  min-width: 0;
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  flex: 0 0 auto;
 `;
 
 const Circle = styled.div`
@@ -46,8 +47,7 @@ const Circle = styled.div`
 `;
 
 const Connector = styled.div`
-  flex: 1;
-  min-width: 12px;
+  flex: 0 0 40px;
   height: 2px;
   margin-top: 11px;
   background-color: ${({ $completed, theme }) =>
@@ -58,6 +58,7 @@ const Label = styled.span`
   font-size: 0.75rem;
   text-align: center;
   line-height: 1.3;
+  min-height: 2.6em;
   font-weight: ${({ $state }) =>
     $state === STEP_STATE.ACTIVE ? "700" : "400"};
   color: ${({ $state, theme }) => {
