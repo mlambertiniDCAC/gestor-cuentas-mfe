@@ -29,7 +29,19 @@ const account = {
 };
 
 const renderModal = (onClose = vi.fn()) => {
-  const store = configureStore({ reducer: rootReducer });
+  const store = configureStore({
+    reducer: rootReducer,
+    preloadedState: {
+      auth: {
+        token: "t",
+        sujetoId: SUJETO,
+        status: "idle",
+        error: null,
+        needsOnboarding: false,
+        sesionEnOnboarding: false,
+      },
+    },
+  });
   render(
     <Provider store={store}>
       <ThemeProvider theme={lightTheme}>
@@ -39,6 +51,9 @@ const renderModal = (onClose = vi.fn()) => {
   );
   return { onClose };
 };
+
+const SUJETO = "autogestion-6f1c";
+const MOVIMIENTOS = `/v1/sujetos/${SUJETO}/movimientos`;
 
 const etiquetaDelDia = (fecha) =>
   format(fecha, "d 'de' MMMM 'de' yyyy", { locale: es });
@@ -104,7 +119,7 @@ describe("PaymentModal", () => {
     expect(screen.getByText("$ 3,00")).toBeTruthy();
     fireEvent.click(screen.getByRole("button", { name: "Autorizar" }));
     expect(await screen.findByText("Pago enviado")).toBeTruthy();
-    expect(post).toHaveBeenLastCalledWith("/v1/movimientos/9/autorizar");
+    expect(post).toHaveBeenLastCalledWith(`${MOVIMIENTOS}/9/autorizar`);
   });
 
   it("leaves the payment pending", async () => {
@@ -250,6 +265,36 @@ describe("PaymentModal", () => {
     renderModal();
     await screen.findByRole("option", { name: "Honorarios" });
     expect(screen.getByLabelText("Fecha de pago").textContent).toContain("Hoy");
+  });
+
+  it("el monto se escribe con los puntos de mil y viaja como número", async () => {
+    post.mockResolvedValueOnce({
+      data: {
+        code: 201,
+        data: {
+          movimientoId: 9,
+          montoTransferencia: 1200000,
+          montoRetencion: 0,
+          montoTotal: 1200000,
+        },
+      },
+    });
+    renderModal();
+    await screen.findByRole("option", { name: "Honorarios" });
+    fireEvent.change(screen.getByLabelText("Alias, CBU o CVU de destino"), {
+      target: { value: "prov.alias" },
+    });
+    fireEvent.change(screen.getByLabelText("Monto"), {
+      target: { value: "1200000" },
+    });
+    expect(screen.getByLabelText("Monto").value).toBe("1.200.000");
+    fireEvent.change(screen.getByLabelText("Motivo"), {
+      target: { value: "HON" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(post).toHaveBeenCalled());
+    expect(post.mock.calls[0][1]).toMatchObject({ monto: 1200000 });
   });
 
   it("el destino es un solo campo, sin elegir alias o CBU", async () => {
