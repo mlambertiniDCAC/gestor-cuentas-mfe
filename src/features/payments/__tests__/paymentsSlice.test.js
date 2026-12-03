@@ -88,7 +88,6 @@ describe("payments store", () => {
     });
     const store = makeStore();
     const values = {
-      destinoTipo: "alias",
       destino: "prov.alias",
       monto: "100",
       motivoPago: "HON",
@@ -122,7 +121,6 @@ describe("payments store", () => {
     });
     const store = makeStore();
     const values = {
-      destinoTipo: "alias",
       destino: "prov.alias",
       monto: "100",
       motivoPago: "HON",

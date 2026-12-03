@@ -1,62 +1,152 @@
+import { useState } from "react";
 import PropTypes from "prop-types";
 import styled from "styled-components";
 import { Formik, Form, Field, ErrorMessage } from "formik";
 import { Button } from "src/components/Button";
 import { InfoMessage } from "src/components/common/InfoMessage";
 import { Typography } from "src/components/Typography";
+import CampoFecha from "src/components/Form/CampoFecha";
+import { hasta } from "src/assets/breakpoints";
 import {
   buildPaymentSchema,
-  minScheduledDate,
-  PAYMENT_INITIAL_VALUES,
+  tipoDeDestino,
+  valoresInicialesDePago,
 } from "../../lib/paymentSchema";
-import { CUANDO_PAGAR, DESTINO_TIPO } from "../../lib/constants";
+import { DESTINO_TIPO } from "../../lib/constants";
 
-const Body = styled.div`
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-  padding: 24px 32px;
+const Cuerpo = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 8px 32px 24px;
 
   input,
   select {
-    height: 40px;
-    padding: 0 12px;
-    border-radius: 6px;
-    border: 1px solid ${({ theme }) => theme.colors.neutral[300]};
+    width: 100%;
+    height: 48px;
+    padding: 0 14px;
+    border-radius: 8px;
+    border: 1px solid ${({ theme }) => theme.colors.neutral[200]};
+    background: ${({ theme }) => theme.colors.neutral[0]};
+    font-family: inherit;
+    font-size: 15px;
+    color: ${({ theme }) => theme.colors.neutral[700]};
+  }
+
+  input:focus,
+  select:focus {
+    outline: none;
+    border-color: ${({ theme }) => theme.colors.lightBlue[500]};
+  }
+
+  ${hasta("mobile")} {
+    padding: 8px 20px 20px;
   }
 `;
 
-const FieldBox = styled.label`
+const Bloque = styled.div`
   display: flex;
   flex-direction: column;
-  gap: 4px;
-  grid-column: ${({ $full }) => ($full ? "1 / -1" : "auto")};
+  gap: 8px;
 `;
 
-const FieldGroup = styled.div`
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-`;
-
-const Radios = styled.div`
-  display: flex;
+const Fila = styled.div`
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 16px;
-  grid-column: 1 / -1;
+
+  ${hasta("tablet")} {
+    grid-template-columns: 1fr;
+  }
 `;
 
-const DateRadios = styled(Radios)`
-  grid-column: auto;
-  height: 40px;
+/**
+ * El monto es lo primero y lo más grande: es un pago, no un formulario. El
+ * signo va dentro de la caja y el input no tiene borde propio.
+ */
+const CajaMonto = styled.div`
+  display: flex;
   align-items: center;
+  gap: 8px;
+  padding: 0 18px;
+  border-radius: 12px;
+  border: 1px solid ${({ theme }) => theme.colors.neutral[200]};
+  background: ${({ theme }) => theme.colors.neutral[50]};
+
+  &:focus-within {
+    border-color: ${({ theme }) => theme.colors.lightBlue[500]};
+    background: ${({ theme }) => theme.colors.neutral[0]};
+  }
+
+  span {
+    color: ${({ theme }) => theme.colors.neutral[500]};
+    font-size: 28px;
+    font-weight: 300;
+  }
+
+  input {
+    height: 72px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    font-size: 32px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    color: ${({ theme }) => theme.colors.neutral[700]};
+  }
+
+  input:focus {
+    border: 0;
+  }
 `;
 
-const Footer = styled.div`
+const Pista = styled.span`
+  color: ${({ theme }) => theme.colors.neutral[500]};
+  font-size: 13px;
+`;
+
+const Desplegar = styled.button`
+  align-self: flex-start;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: ${({ theme }) => theme.colors.lightBlue[500]};
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+
+  &:hover {
+    color: ${({ theme }) => theme.colors.lightBlue[600]};
+  }
+`;
+
+const Opcionales = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding-top: 4px;
+`;
+
+const Pie = styled.div`
   display: flex;
   justify-content: flex-end;
   gap: 12px;
   padding: 16px 32px 24px;
+  border-top: 1px solid ${({ theme }) => theme.colors.neutral[100]};
+
+  ${hasta("mobile")} {
+    padding: 16px 20px 20px;
+  }
 `;
+
+const Rotulo = ({ children }) => (
+  <Typography variant="small" color="#666666" fontWeight="bold">
+    {children}
+  </Typography>
+);
+
+Rotulo.propTypes = { children: PropTypes.node.isRequired };
 
 const ErrorText = ({ name }) => (
   <ErrorMessage name={name}>
@@ -70,6 +160,11 @@ const ErrorText = ({ name }) => (
 
 ErrorText.propTypes = { name: PropTypes.string.isRequired };
 
+const PISTA_DEL_DESTINO = {
+  [DESTINO_TIPO.CBU]: "Le vamos a pagar a un CBU o CVU",
+  [DESTINO_TIPO.ALIAS]: "Le vamos a pagar a un alias",
+};
+
 const PaymentForm = ({
   motivos,
   initialValues,
@@ -77,141 +172,129 @@ const PaymentForm = ({
   onCancel,
   error,
   submitting,
-}) => (
-  <Formik
-    initialValues={initialValues ?? PAYMENT_INITIAL_VALUES}
-    validationSchema={buildPaymentSchema()}
-    onSubmit={onSubmit}
-  >
-    {({ values }) => (
-      <Form noValidate>
-        <Body>
-          <Radios role="radiogroup" aria-label="Tipo de destino">
-            <label>
+}) => {
+  const [conDetalle, setConDetalle] = useState(
+    Boolean(initialValues?.detalle || initialValues?.emails)
+  );
+
+  return (
+    <Formik
+      initialValues={initialValues ?? valoresInicialesDePago()}
+      validationSchema={buildPaymentSchema()}
+      onSubmit={onSubmit}
+    >
+      {({ values, setFieldValue }) => (
+        <Form noValidate>
+          <Cuerpo>
+            <Bloque>
+              <Rotulo>¿Cuánto querés pagar?</Rotulo>
+              <CajaMonto>
+                <span>$</span>
+                <Field
+                  name="monto"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0,00"
+                  aria-label="Monto"
+                />
+              </CajaMonto>
+              <ErrorText name="monto" />
+            </Bloque>
+
+            <Bloque>
+              <Rotulo>¿A quién le pagás?</Rotulo>
               <Field
-                type="radio"
-                name="destinoTipo"
-                value={DESTINO_TIPO.ALIAS}
-              />{" "}
-              Alias
-            </label>
-            <label>
-              <Field type="radio" name="destinoTipo" value={DESTINO_TIPO.CBU} />{" "}
-              CBU / CVU
-            </label>
-          </Radios>
-          <FieldBox $full>
-            <Typography variant="small">
-              {values.destinoTipo === DESTINO_TIPO.CBU
-                ? "CBU / CVU destino"
-                : "Alias destino"}
-            </Typography>
-            <Field
-              name="destino"
-              aria-label={
-                values.destinoTipo === DESTINO_TIPO.CBU
-                  ? "CBU / CVU destino"
-                  : "Alias destino"
-              }
-            />
-            <ErrorText name="destino" />
-          </FieldBox>
-          <FieldBox>
-            <Typography variant="small">Monto</Typography>
-            <Field
-              name="monto"
-              type="number"
-              min="0"
-              step="0.01"
-              aria-label="Monto"
-            />
-            <ErrorText name="monto" />
-          </FieldBox>
-          <FieldBox>
-            <Typography variant="small">Motivo</Typography>
-            <Field as="select" name="motivoPago" aria-label="Motivo">
-              <option value="">Elegí un motivo</option>
-              {motivos.map((motivo) => (
-                <option key={motivo.codigo} value={motivo.codigo}>
-                  {motivo.descripcion}
-                </option>
-              ))}
-            </Field>
-            <ErrorText name="motivoPago" />
-          </FieldBox>
-          <FieldGroup>
-            <Typography variant="small">Fecha de pago</Typography>
-            <DateRadios role="radiogroup" aria-label="Cuándo pagar">
-              <label>
-                <Field
-                  type="radio"
-                  name="cuandoPagar"
-                  value={CUANDO_PAGAR.HOY}
-                />{" "}
-                Hoy
-              </label>
-              <label>
-                <Field
-                  type="radio"
-                  name="cuandoPagar"
-                  value={CUANDO_PAGAR.FECHA}
-                />{" "}
-                Elegir fecha
-              </label>
-            </DateRadios>
-            {values.cuandoPagar === CUANDO_PAGAR.FECHA && (
-              <>
-                <Field
-                  name="fechaProgramada"
-                  type="date"
-                  min={minScheduledDate()}
-                  aria-label="Fecha de pago"
+                name="destino"
+                placeholder="Alias, CBU o CVU"
+                aria-label="Alias, CBU o CVU de destino"
+              />
+              {values.destino.trim() ? (
+                <Pista>
+                  {PISTA_DEL_DESTINO[tipoDeDestino(values.destino)]}
+                </Pista>
+              ) : null}
+              <ErrorText name="destino" />
+            </Bloque>
+
+            <Fila>
+              <Bloque>
+                <Rotulo>¿Qué día?</Rotulo>
+                <CampoFecha
+                  etiqueta="Fecha de pago"
+                  valor={values.fechaProgramada}
+                  desde={new Date()}
+                  onCambiar={(dia) => setFieldValue("fechaProgramada", dia)}
                 />
                 <ErrorText name="fechaProgramada" />
-              </>
+              </Bloque>
+              <Bloque>
+                <Rotulo>Motivo</Rotulo>
+                <Field as="select" name="motivoPago" aria-label="Motivo">
+                  <option value="">Elegí un motivo</option>
+                  {motivos.map((motivo) => (
+                    <option key={motivo.codigo} value={motivo.codigo}>
+                      {motivo.descripcion}
+                    </option>
+                  ))}
+                </Field>
+                <ErrorText name="motivoPago" />
+              </Bloque>
+            </Fila>
+
+            {conDetalle ? (
+              <Opcionales>
+                <Bloque>
+                  <Rotulo>Concepto</Rotulo>
+                  <Field
+                    name="detalle"
+                    placeholder="Para qué es este pago"
+                    aria-label="Concepto"
+                  />
+                  <ErrorText name="detalle" />
+                </Bloque>
+                <Bloque>
+                  <Rotulo>Avisar por mail</Rotulo>
+                  <Field
+                    name="emails"
+                    placeholder="Separados por coma"
+                    aria-label="Mails de aviso"
+                  />
+                  <ErrorText name="emails" />
+                </Bloque>
+              </Opcionales>
+            ) : (
+              <Desplegar type="button" onClick={() => setConDetalle(true)}>
+                + Agregar un concepto o avisar por mail
+              </Desplegar>
             )}
-          </FieldGroup>
-          <FieldBox $full>
-            <Typography variant="small">Concepto (opcional)</Typography>
-            <Field name="detalle" aria-label="Concepto" />
-            <ErrorText name="detalle" />
-          </FieldBox>
-          <FieldBox $full>
-            <Typography variant="small">
-              Avisar por mail a (opcional, separados por coma)
-            </Typography>
-            <Field name="emails" aria-label="Mails de aviso" />
-            <ErrorText name="emails" />
-          </FieldBox>
-          {error && (
-            <FieldBox $full as="div">
-              <InfoMessage variant="danger" message={error} />
-            </FieldBox>
-          )}
-        </Body>
-        <Footer>
-          <Button
-            tone="neutral"
-            role="secondary"
-            type="button"
-            onClick={onCancel}
-          >
-            Cancelar
-          </Button>
-          <Button
-            tone="brand"
-            role="primary"
-            type="submit"
-            loading={submitting}
-            disabled={submitting}
-          >
-            Continuar
-          </Button>
-        </Footer>
-      </Form>
-    )}
-  </Formik>
-);
+
+            {error && <InfoMessage variant="danger" message={error} />}
+          </Cuerpo>
+          <Pie>
+            <Button
+              tone="neutral"
+              role="secondary"
+              type="button"
+              onClick={onCancel}
+            >
+              Cancelar
+            </Button>
+            <Button
+              tone="brand"
+              role="primary"
+              type="submit"
+              loading={submitting}
+              disabled={submitting}
+            >
+              Continuar
+            </Button>
+          </Pie>
+        </Form>
+      )}
+    </Formik>
+  );
+};
 
 PaymentForm.propTypes = {
   motivos: PropTypes.arrayOf(

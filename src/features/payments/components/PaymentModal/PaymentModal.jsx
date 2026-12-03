@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import PropTypes from "prop-types";
 import { useDispatch, useSelector } from "react-redux";
-import { format, parseISO } from "date-fns";
+import { format, isSameDay, parseISO } from "date-fns";
 import Modal from "src/components/Modal/Modal";
 import PaymentForm from "./PaymentForm";
 import PaymentSummary from "./PaymentSummary";
@@ -18,8 +18,11 @@ import { RESULT_KIND } from "../../lib/constants";
 
 const STEP = { FORM: "form", SUMMARY: "summary", RESULT: "result" };
 
-const fechaTexto = (fechaProgramada) =>
-  fechaProgramada ? format(parseISO(fechaProgramada), "dd/MM/yyyy") : "Hoy";
+const fechaTexto = (fechaProgramada) => {
+  if (!fechaProgramada) return "Hoy";
+  const fecha = parseISO(fechaProgramada);
+  return isSameDay(fecha, new Date()) ? "Hoy" : format(fecha, "dd/MM/yyyy");
+};
 
 const PaymentModal = ({ open, onClose, account }) => {
   const dispatch = useDispatch();

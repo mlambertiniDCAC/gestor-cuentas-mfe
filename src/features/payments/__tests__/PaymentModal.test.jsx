@@ -4,6 +4,7 @@ import { Provider } from "react-redux";
 import { configureStore } from "@reduxjs/toolkit";
 import { ThemeProvider } from "styled-components";
 import { addDays, format, parseISO } from "date-fns";
+import { es } from "date-fns/locale";
 import { lightTheme } from "../../../assets/themes";
 
 const get = vi.fn();
@@ -39,9 +40,20 @@ const renderModal = (onClose = vi.fn()) => {
   return { onClose };
 };
 
+const etiquetaDelDia = (fecha) =>
+  format(fecha, "d 'de' MMMM 'de' yyyy", { locale: es });
+
+const elegirFecha = (fecha) => {
+  fireEvent.click(screen.getByLabelText("Fecha de pago"));
+  if (!screen.queryByLabelText(etiquetaDelDia(fecha))) {
+    fireEvent.click(screen.getByLabelText("Mes siguiente"));
+  }
+  fireEvent.click(screen.getByLabelText(etiquetaDelDia(fecha)));
+};
+
 const fillForm = async () => {
   await screen.findByRole("option", { name: "Honorarios" });
-  fireEvent.change(screen.getByLabelText("Alias destino"), {
+  fireEvent.change(screen.getByLabelText("Alias, CBU o CVU de destino"), {
     target: { value: "prov.alias" },
   });
   fireEvent.change(screen.getByLabelText("Monto"), {
@@ -181,7 +193,7 @@ describe("PaymentModal", () => {
     });
     renderModal();
     await screen.findByRole("option", { name: "Honorarios" });
-    fireEvent.change(screen.getByLabelText("Alias destino"), {
+    fireEvent.change(screen.getByLabelText("Alias, CBU o CVU de destino"), {
       target: { value: "prov.alias" },
     });
     fireEvent.change(screen.getByLabelText("Monto"), {
@@ -190,10 +202,7 @@ describe("PaymentModal", () => {
     fireEvent.change(screen.getByLabelText("Motivo"), {
       target: { value: "HON" },
     });
-    fireEvent.click(screen.getByRole("radio", { name: "Elegir fecha" }));
-    fireEvent.change(screen.getByLabelText("Fecha de pago"), {
-      target: { value: fechaProgramada },
-    });
+    elegirFecha(addDays(new Date(), 5));
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     fireEvent.click(await screen.findByRole("button", { name: "Autorizar" }));
     expect(await screen.findByText("Pago programado")).toBeTruthy();
@@ -202,7 +211,7 @@ describe("PaymentModal", () => {
     expect(post.mock.calls[0][1]).toMatchObject({ fechaProgramada });
   });
 
-  it("vuelve a Hoy y no manda la fecha que había quedado elegida", async () => {
+  it("volver a elegir hoy no manda la fecha que había quedado elegida", async () => {
     post.mockResolvedValueOnce({
       data: {
         code: 201,
@@ -219,7 +228,7 @@ describe("PaymentModal", () => {
     });
     renderModal();
     await screen.findByRole("option", { name: "Honorarios" });
-    fireEvent.change(screen.getByLabelText("Alias destino"), {
+    fireEvent.change(screen.getByLabelText("Alias, CBU o CVU de destino"), {
       target: { value: "prov.alias" },
     });
     fireEvent.change(screen.getByLabelText("Monto"), {
@@ -228,38 +237,35 @@ describe("PaymentModal", () => {
     fireEvent.change(screen.getByLabelText("Motivo"), {
       target: { value: "HON" },
     });
-    fireEvent.click(screen.getByRole("radio", { name: "Elegir fecha" }));
-    fireEvent.change(screen.getByLabelText("Fecha de pago"), {
-      target: { value: format(addDays(new Date(), 5), "yyyy-MM-dd") },
-    });
-    fireEvent.click(screen.getByRole("radio", { name: "Hoy" }));
-    expect(screen.queryByLabelText("Fecha de pago")).toBeNull();
+    elegirFecha(addDays(new Date(), 5));
+    elegirFecha(new Date());
+    expect(screen.getByLabelText("Fecha de pago").textContent).toContain("Hoy");
     fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
     fireEvent.click(await screen.findByRole("button", { name: "Autorizar" }));
     expect(await screen.findByText("Pago enviado")).toBeTruthy();
     expect(post.mock.calls[0][1]).not.toHaveProperty("fechaProgramada");
   });
 
-  it("arranca en Hoy y pide la fecha cuando se elige programarlo", async () => {
+  it("arranca en Hoy, sin pedir que nadie elija una fecha", async () => {
     renderModal();
     await screen.findByRole("option", { name: "Honorarios" });
-    expect(screen.getByRole("radio", { name: "Hoy" }).checked).toBe(true);
-    expect(screen.queryByLabelText("Fecha de pago")).toBeNull();
+    expect(screen.getByLabelText("Fecha de pago").textContent).toContain("Hoy");
+  });
 
-    fireEvent.change(screen.getByLabelText("Alias destino"), {
+  it("el destino es un solo campo, sin elegir alias o CBU", async () => {
+    renderModal();
+    await screen.findByRole("option", { name: "Honorarios" });
+    expect(screen.queryByRole("radio", { name: "Alias" })).toBeNull();
+    expect(screen.queryByRole("radio", { name: "CBU / CVU" })).toBeNull();
+
+    fireEvent.change(screen.getByLabelText("Alias, CBU o CVU de destino"), {
+      target: { value: "0140999703000000000001" },
+    });
+    expect(screen.getByText("Le vamos a pagar a un CBU o CVU")).toBeTruthy();
+    fireEvent.change(screen.getByLabelText("Alias, CBU o CVU de destino"), {
       target: { value: "prov.alias" },
     });
-    fireEvent.change(screen.getByLabelText("Monto"), {
-      target: { value: "100" },
-    });
-    fireEvent.change(screen.getByLabelText("Motivo"), {
-      target: { value: "HON" },
-    });
-    fireEvent.click(screen.getByRole("radio", { name: "Elegir fecha" }));
-    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
-
-    expect(await screen.findByText("Elegí una fecha")).toBeTruthy();
-    expect(post).not.toHaveBeenCalled();
+    expect(screen.getByText("Le vamos a pagar a un alias")).toBeTruthy();
   });
 
   it("no muestra el selector de cuenta destino", async () => {
