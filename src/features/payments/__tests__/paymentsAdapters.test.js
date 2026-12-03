@@ -120,13 +120,11 @@ describe("paymentsAdapters", () => {
     expect(
       buildCreatePayload(
         {
-          destinoTipo: "alias",
           destino: " prov.alias ",
           monto: "100.5",
           motivoPago: "HON",
           metodoDePago: "2",
           detalle: "",
-          cuandoPagar: "fecha",
           fechaProgramada: futura,
           emails: "a@b.com, c@d.com",
         },
@@ -144,9 +142,8 @@ describe("paymentsAdapters", () => {
     });
   });
 
-  it("omite la fecha cuando el pago es para hoy, aunque haya una cargada", () => {
+  it("la fecha sola decide: solo viaja si es posterior a hoy", () => {
     const base = {
-      destinoTipo: "alias",
       destino: "prov.alias",
       monto: "100",
       motivoPago: "HON",
@@ -156,30 +153,39 @@ describe("paymentsAdapters", () => {
     };
 
     expect(
-      buildCreatePayload(
-        { ...base, cuandoPagar: "hoy", fechaProgramada: futura },
-        7
-      )
+      buildCreatePayload({ ...base, fechaProgramada: futura }, 7)
+    ).toHaveProperty("fechaProgramada", futura);
+    expect(
+      buildCreatePayload({ ...base, fechaProgramada: hoy }, 7)
     ).not.toHaveProperty("fechaProgramada");
     expect(
-      buildCreatePayload(
-        { ...base, cuandoPagar: "fecha", fechaProgramada: hoy },
-        7
-      )
+      buildCreatePayload({ ...base, fechaProgramada: pasada }, 7)
     ).not.toHaveProperty("fechaProgramada");
+  });
+
+  it("el destino sale de lo escrito, sin que el formulario declare el tipo", () => {
+    const base = {
+      monto: "100",
+      motivoPago: "HON",
+      metodoDePago: "2",
+      detalle: "",
+      emails: "",
+      fechaProgramada: hoy,
+    };
+
     expect(
-      buildCreatePayload(
-        { ...base, cuandoPagar: "fecha", fechaProgramada: pasada },
-        7
-      )
-    ).not.toHaveProperty("fechaProgramada");
+      buildCreatePayload({ ...base, destino: "prov.alias" }, 7).destino
+    ).toEqual({ alias: "prov.alias" });
+    expect(
+      buildCreatePayload({ ...base, destino: "0140999703000000000001" }, 7)
+        .destino
+    ).toEqual({ cbu: "0140999703000000000001" });
   });
 
   it("builds the create payload with cbu and no optionals", () => {
     expect(
       buildCreatePayload(
         {
-          destinoTipo: "cbu",
           destino: "0140999703000000000001",
           monto: "10",
           motivoPago: "VAR",

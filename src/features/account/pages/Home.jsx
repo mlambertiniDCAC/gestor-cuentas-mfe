@@ -7,10 +7,9 @@ import Skeleton from "src/components/common/Skeleton";
 import { InfoMessage } from "src/components/common/InfoMessage";
 import { Button } from "src/components/Button";
 import { fetchMyAccounts } from "../store/accountActions";
-import { selectAccount, selectSelectedAccount } from "../store/accountSlice";
+import { selectSelectedAccount } from "../store/accountSlice";
 import WalletCard from "../components/WalletCard";
 import ActivateCvuCard from "../components/ActivateCvuCard";
-import AccountSelector from "../components/AccountSelector";
 import AccountDetailsFlow from "../components/AccountDetailsFlow";
 import PaymentModal from "src/features/payments/components/PaymentModal/PaymentModal";
 import { fetchMovements } from "src/features/payments/store/paymentsActions";
@@ -50,7 +49,7 @@ const Columna = styled.div`
 const Home = () => {
   const dispatch = useDispatch();
   const navigate = useNavigate();
-  const { items, selectedId, status, error, errorForbidden } = useSelector(
+  const { items, status, error, errorForbidden } = useSelector(
     (state) => state.account
   );
   const account = useSelector(selectSelectedAccount);
@@ -99,13 +98,6 @@ const Home = () => {
     <>
       <Grilla>
         <Columna>
-          {items.length > 1 && (
-            <AccountSelector
-              accounts={items}
-              selectedId={selectedId}
-              onChange={(id) => dispatch(selectAccount(id))}
-            />
-          )}
           <WalletCard
             account={account}
             onShowDetails={() => setDetailsOpen(true)}

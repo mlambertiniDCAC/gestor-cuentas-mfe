@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
 import styled, { ThemeProvider } from "styled-components";
 import { useDispatch, useSelector } from "react-redux";
-import { Navigate, Route, Routes } from "react-router-dom";
+import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { hasta } from "./assets/breakpoints";
 import { lightTheme } from "./assets/themes";
 import { ensureFonts } from "./lib/ensureFonts";
 import Sidebar from "./components/Layout/Sidebar";
+import EncabezadoPagina from "./components/Layout/EncabezadoPagina";
 import Skeleton from "./components/common/Skeleton";
 import { InfoMessage } from "./components/common/InfoMessage";
 import { Button } from "./components/Button";
@@ -15,6 +16,7 @@ import LandingPage from "./features/landing/pages/LandingPage";
 import AltaContainer from "./features/onboarding/pages/AltaContainer";
 import SesionSinPromoverPage from "./features/onboarding/pages/SesionSinPromoverPage";
 import Home from "./features/account/pages/Home";
+import SelectorDeCuentaConectado from "./features/account/components/SelectorDeCuentaConectado";
 import Payments from "./features/payments/pages/Payments";
 import { fetchSujetos } from "./features/onboarding/store/onboardingActions";
 import { selectPuedeOperar } from "./features/onboarding/store/onboardingSlice";
@@ -35,9 +37,9 @@ const Main = styled.main`
   display: flex;
   flex-direction: column;
   gap: 24px;
-  max-width: 1180px;
+  max-width: ${({ theme }) => theme.layout.maxWidth};
   margin: 0 auto;
-  padding: 24px;
+  padding: ${({ theme }) => theme.layout.contentPadding};
 
   ${hasta("mobile")} {
     padding: 16px;
@@ -52,21 +54,34 @@ const Centered = styled.div`
   padding: 24px;
 `;
 
-const AuthenticatedApp = () => (
-  <Fondo>
-    <Sidebar />
-    <Contenido>
-      <Main>
-        <Routes>
-          <Route path="/" element={<Home />} />
-          <Route path="/pagos" element={<Payments />} />
-          <Route path="/alta" element={<AltaContainer />} />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </Main>
-    </Contenido>
-  </Fondo>
-);
+const TITULO_DE_LA_RUTA = {
+  "/": "Inicio",
+  "/pagos": "Pagos",
+  "/alta": "Alta de cuenta",
+};
+
+const AuthenticatedApp = () => {
+  const { pathname } = useLocation();
+
+  return (
+    <Fondo>
+      <Sidebar />
+      <Contenido>
+        <EncabezadoPagina titulo={TITULO_DE_LA_RUTA[pathname] ?? "Inicio"}>
+          <SelectorDeCuentaConectado />
+        </EncabezadoPagina>
+        <Main>
+          <Routes>
+            <Route path="/" element={<Home />} />
+            <Route path="/pagos" element={<Payments />} />
+            <Route path="/alta" element={<AltaContainer />} />
+            <Route path="*" element={<Navigate to="/" replace />} />
+          </Routes>
+        </Main>
+      </Contenido>
+    </Fondo>
+  );
+};
 
 const SesionContent = () => {
   const dispatch = useDispatch();

@@ -3,12 +3,12 @@ import {
   buildPaymentSchema,
   PAYMENT_INITIAL_VALUES,
   isFutureDate,
+  tipoDeDestino,
 } from "../lib/paymentSchema";
 
 const today = new Date(Date.UTC(2026, 8, 21, 12));
 const valid = {
   ...PAYMENT_INITIAL_VALUES,
-  destinoTipo: "alias",
   destino: "prov.alias",
   monto: "100",
   motivoPago: "HON",
@@ -22,12 +22,17 @@ describe("paymentSchema", () => {
     expect(check({})).toBe(true);
   });
 
-  it("validates the destination by type", () => {
-    expect(
-      check({ destinoTipo: "cbu", destino: "0140999703000000000001" })
-    ).toBe(true);
-    expect(check({ destinoTipo: "cbu", destino: "123" })).toBe(false);
-    expect(check({ destinoTipo: "alias", destino: "a b" })).toBe(false);
+  it("acepta el destino sea alias o CBU/CVU, sin que nadie lo declare", () => {
+    expect(check({ destino: "0140999703000000000001" })).toBe(true);
+    expect(check({ destino: "prov.alias" })).toBe(true);
+    expect(check({ destino: "123" })).toBe(false);
+    expect(check({ destino: "a b" })).toBe(false);
+  });
+
+  it("el tipo de destino se deduce de lo escrito", () => {
+    expect(tipoDeDestino("0140999703000000000001")).toBe("cbu");
+    expect(tipoDeDestino("prov.alias")).toBe("alias");
+    expect(tipoDeDestino("  0140999703000000000001  ")).toBe("cbu");
   });
 
   it("requires a positive amount", () => {

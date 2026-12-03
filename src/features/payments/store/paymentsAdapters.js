@@ -12,7 +12,7 @@ import {
   MOVEMENT_STATUS,
   PENDING_STATUSES,
 } from "../lib/constants";
-import { esProgramado } from "../lib/paymentSchema";
+import { esProgramado, tipoDeDestino } from "../lib/paymentSchema";
 
 const toAmount = (value) => {
   const parsed = typeof value === "number" ? value : parseFloat(value);
@@ -93,7 +93,7 @@ export const buildCreatePayload = (values, cuentaCvuId) => {
     cuentaCvuId,
     monto: Number(values.monto),
     destino:
-      values.destinoTipo === DESTINO_TIPO.CBU
+      tipoDeDestino(destino) === DESTINO_TIPO.CBU
         ? { cbu: destino }
         : { alias: destino },
     motivo: "TRANSFERENCIA",

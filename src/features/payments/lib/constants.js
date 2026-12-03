@@ -47,11 +47,6 @@ export const DESTINO_TIPO = {
   ALIAS: "alias",
 };
 
-export const CUANDO_PAGAR = {
-  HOY: "hoy",
-  FECHA: "fecha",
-};
-
 export const RESULT_KIND = {
   SENT: "sent",
   SCHEDULED: "scheduled",

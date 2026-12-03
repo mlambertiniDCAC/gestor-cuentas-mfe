@@ -20,6 +20,7 @@ const GrupoTotal = styled.div`
   display: flex;
   align-items: center;
   gap: 8px;
+  flex: 1 1 0;
   min-width: 0;
 `;
 
@@ -54,10 +55,16 @@ const Ojo = styled.button`
   }
 `;
 
+/**
+ * La columna secundaria ocupa la mitad derecha de la card, como el
+ * `SecondaryGroup` del BalanceCard de dcp-frontend: el total a la izquierda y
+ * el detalle enfrentado, no pegado al número.
+ */
 const Secundario = styled.div`
   display: flex;
   flex-direction: column;
   align-items: flex-start;
+  flex: 1 1 0;
   min-width: 0;
 `;
 

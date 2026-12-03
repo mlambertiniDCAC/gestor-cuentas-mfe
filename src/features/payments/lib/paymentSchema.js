@@ -1,49 +1,62 @@
 import * as Yup from "yup";
 import { regexAlias, regexCbuCvu } from "src/lib/regex";
-import { CUANDO_PAGAR, DESTINO_TIPO } from "./constants";
+import { DESTINO_TIPO } from "./constants";
 
-export const PAYMENT_INITIAL_VALUES = {
-  destinoTipo: DESTINO_TIPO.ALIAS,
+/**
+ * Dos "hoy" distintos, a propósito:
+ *  - `hoyEnTexto` es el día del reloj de la persona, y es el que arranca
+ *    elegido en el calendario. Si son las 22 en Argentina, hoy es hoy.
+ *  - `diaUtc` es con el que se decide si un pago va programado, porque esa es
+ *    la referencia del back. Cambiarlo haría que una fecha que allá es hoy se
+ *    mande como programada.
+ */
+export const hoyEnTexto = (today = new Date()) =>
+  new Date(today.getTime() - today.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+
+const diaUtc = (today) => today.toISOString().slice(0, 10);
+
+/**
+ * El tipo de destino no se elige: sale de lo que la persona escribió. Veintidós
+ * dígitos son un CBU o un CVU; cualquier otra cosa es un alias.
+ */
+export const tipoDeDestino = (destino) =>
+  regexCbuCvu.test((destino ?? "").trim())
+    ? DESTINO_TIPO.CBU
+    : DESTINO_TIPO.ALIAS;
+
+export const valoresInicialesDePago = (today = new Date()) => ({
   destino: "",
   monto: "",
   motivoPago: "",
   metodoDePago: "2",
   detalle: "",
-  cuandoPagar: CUANDO_PAGAR.HOY,
-  fechaProgramada: "",
+  fechaProgramada: hoyEnTexto(today),
   emails: "",
-};
+});
 
-const toDayString = (date) => date.toISOString().slice(0, 10);
-
-export const minScheduledDate = (today = new Date()) =>
-  toDayString(new Date(today.getTime() + 24 * 60 * 60 * 1000));
+export const PAYMENT_INITIAL_VALUES = valoresInicialesDePago();
 
 export const isFutureDate = (value, today = new Date()) =>
-  Boolean(value) && value > toDayString(today);
+  Boolean(value) && value > diaUtc(today);
 
+/** Programado es simplemente que la fecha elegida no sea hoy. */
 export const esProgramado = (values, today = new Date()) =>
-  values.cuandoPagar === CUANDO_PAGAR.FECHA &&
   isFutureDate(values.fechaProgramada, today);
 
 const emailSchema = Yup.string().email();
 
 export const buildPaymentSchema = () =>
   Yup.object({
-    destinoTipo: Yup.string().oneOf(Object.values(DESTINO_TIPO)).required(),
     destino: Yup.string()
       .trim()
-      .required("Ingresá el destino")
-      .when("destinoTipo", {
-        is: DESTINO_TIPO.CBU,
-        then: (schema) =>
-          schema.matches(regexCbuCvu, "El CBU/CVU debe tener 22 dígitos"),
-        otherwise: (schema) =>
-          schema.matches(
-            regexAlias,
-            "El alias debe tener entre 6 y 20 caracteres: letras, números, punto o guión"
-          ),
-      }),
+      .required("Ingresá el alias, CBU o CVU de destino")
+      .test(
+        "destino",
+        "Tiene que ser un alias o un CBU/CVU de 22 dígitos",
+        (value) => regexCbuCvu.test(value ?? "") || regexAlias.test(value ?? "")
+      ),
     monto: Yup.number()
       .typeError("Ingresá un monto")
       .required("Ingresá un monto")
@@ -51,11 +64,7 @@ export const buildPaymentSchema = () =>
     motivoPago: Yup.string().required("Elegí un motivo"),
     metodoDePago: Yup.string().oneOf(["1", "2"]).required(),
     detalle: Yup.string().max(100, "Máximo 100 caracteres"),
-    cuandoPagar: Yup.string().oneOf(Object.values(CUANDO_PAGAR)).required(),
-    fechaProgramada: Yup.string().when("cuandoPagar", {
-      is: CUANDO_PAGAR.FECHA,
-      then: (schema) => schema.required("Elegí una fecha"),
-    }),
+    fechaProgramada: Yup.string().required("Elegí una fecha"),
     emails: Yup.string().test(
       "emails",
       "Ingresá mails válidos separados por coma",
