@@ -38,6 +38,9 @@ crédito que entra, y termina en el panel blanco, que es la cuenta —billetera,
 cuatro bloques del CVU y el estado en verde—. El fondo es un alambrado de campo, que es lo
 que el titular de la página no dice y la ilustración sí: quién es el que toma el crédito.
 
+Sobre el alambrado pasta una vaca. No es decoración: el alambrado solo se leía como una reja
+sin sentido, y la vaca es lo que lo vuelve un campo.
+
 **Por qué no hay texto adentro.** El panel es todo barras y bloques, sin un solo número. Un
 saldo de mentira en la landing es una promesa, y además ataría la pieza a un contexto: así
 sirve igual en cualquier pantalla, y no depende de que cargue ninguna tipografía.
@@ -50,7 +53,8 @@ El archivo exporta tres cosas, para que la ilustración no sea un cuadro único:
 |---|---|---|
 | `CampoConCuenta` | la escena completa | el hero |
 | `PanelDeCuenta` | solo el panel blanco | un estado vacío, o un bloque que hable de la cuenta |
-| `FranjaDeAlambrado` | solo el alambrado | un separador decorativo entre bandas |
+| `FranjaDeAlambrado` | solo el alambrado, sin la vaca | un separador decorativo entre bandas |
+| `VacaAngus` | solo la silueta | un estado vacío, un 404, cualquier guiño al campo |
 
 Los ids de los degradés y del filtro de sombra salen de `useId()`: si dos piezas conviven en
 la misma pantalla, no se pisan.
@@ -63,5 +67,9 @@ resuelve en runtime no se puede exportar. Si cambia la paleta de marca, esta ilu
 uno de los lugares que hay que tocar a mano.
 
 La copia editable está en Figma, en el archivo **deCampoCréditos — Ilustraciones**, con la
-escena y las dos piezas como vectores sueltos. Figma es para rediseñarla; lo que se publica es
-el componente.
+escena y las piezas como vectores sueltos. Figma es para rediseñarla; lo que se publica es el
+componente.
+
+La vaca salió de ahí: el resto de la escena está dibujado a mano, pero una silueta de ganado
+que se lea a 100 píxeles no sale de calcular curvas de memoria. Esa la generó el vector AI de
+Figma y se trajo el SVG tal cual, solo escalado (0.529) y apoyado sobre la línea del piso.
