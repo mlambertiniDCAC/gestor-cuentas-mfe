@@ -5,7 +5,7 @@
 `POST /v1/auth/login` de `apigateway-psp` responde **solo `{ token }`** desde T23686
 (2026-10-02). No devuelve `scope`, ni `rol`, ni `sujetos`. Lo fija
 `apigateway-psp docs/onboarding.md` y el test "no expone rol, scope ni sujetos aunque el
-servicio los devuelva" de `src/modules/auth/__tests__/auth.controller.spec.ts`.
+servicio los devuelva" de `src/modules/auth/enrollment/__tests__/enrollment.controller.spec.ts`.
 
 Hasta este cambio el MFE desestructuraba `{ token, scope, sujetos }` del login, así que
 `sujetoId` y `scope` quedaban siempre en `null` y la pantalla de "tu cuenta está en proceso de

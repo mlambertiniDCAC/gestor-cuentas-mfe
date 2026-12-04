@@ -3,6 +3,9 @@ import {
   isMissingPspIdentityError,
   getApiErrorMessage,
   isOnboardingScopeError,
+  isContrasenaPendienteError,
+  isLinkDeContrasenaMuertoError,
+  PERMISSION_MESSAGES,
   GENERIC_ERROR_MESSAGE,
 } from "../apiError";
 
@@ -94,5 +97,41 @@ describe("isMissingPspIdentityError", () => {
         httpError(401, { message: "mail o contraseña incorrectos" })
       )
     ).toBe(false);
+  });
+});
+
+describe("errores de la contraseña por mail", () => {
+  const con = (status, data) => ({ response: { status, data } });
+
+  it("reconoce el 403 de contraseña pendiente por el motivo del envelope", () => {
+    const error = con(403, {
+      error: { message: "falta la contraseña", motivo: "CONTRASENA_PENDIENTE" },
+    });
+
+    expect(isContrasenaPendienteError(error)).toBe(true);
+    expect(getApiErrorMessage(error)).toBe(
+      PERMISSION_MESSAGES.CONTRASENA_PENDIENTE
+    );
+  });
+
+  it("un 403 sin ese motivo no es contraseña pendiente", () => {
+    expect(
+      isContrasenaPendienteError(
+        con(403, { error: { message: "nope", motivo: "USUARIO_SIN_PERMISO" } })
+      )
+    ).toBe(false);
+    expect(isContrasenaPendienteError(con(401, {}))).toBe(false);
+  });
+
+  it("un motivo suelto, sin envelope, no se toma: así lo manda el gateway", () => {
+    expect(
+      isContrasenaPendienteError(con(403, { motivo: "CONTRASENA_PENDIENTE" }))
+    ).toBe(false);
+  });
+
+  it("410 y 409 son link muerto; 400 no", () => {
+    expect(isLinkDeContrasenaMuertoError(con(410, {}))).toBe(true);
+    expect(isLinkDeContrasenaMuertoError(con(409, {}))).toBe(true);
+    expect(isLinkDeContrasenaMuertoError(con(400, {}))).toBe(false);
   });
 });

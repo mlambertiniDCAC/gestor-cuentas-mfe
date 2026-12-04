@@ -14,7 +14,7 @@ import {
   Card,
   Wrapper,
 } from "src/features/onboarding/components/FormCard";
-import { login } from "./authSlice";
+import { login, reenviarLinkDeContrasena } from "./authSlice";
 
 const validationSchema = Yup.object({
   mail: Yup.string().email("Mail inválido").required("Ingresá tu mail"),
@@ -23,7 +23,13 @@ const validationSchema = Yup.object({
 
 const LoginPage = ({ onRegistrar, onVolver }) => {
   const dispatch = useDispatch();
-  const { status, error, needsOnboarding } = useSelector((state) => state.auth);
+  const {
+    status,
+    error,
+    needsOnboarding,
+    contrasenaPendiente,
+    reenvioEnviado,
+  } = useSelector((state) => state.auth);
 
   return (
     <Wrapper>
@@ -62,6 +68,25 @@ const LoginPage = ({ onRegistrar, onVolver }) => {
               />
             </Campos>
             {error && <InfoMessage variant="danger" message={error} />}
+            {contrasenaPendiente &&
+              (reenvioEnviado ? (
+                <InfoMessage
+                  variant="info"
+                  message="Si ese mail tiene una cuenta pendiente, te llega un link nuevo en unos minutos."
+                />
+              ) : (
+                <Button
+                  tone="brand"
+                  role="secondary"
+                  type="button"
+                  disabled={!values.mail.trim()}
+                  onClick={() =>
+                    dispatch(reenviarLinkDeContrasena(values.mail.trim()))
+                  }
+                >
+                  Reenviarme el link
+                </Button>
+              ))}
             <Actions>
               <Button
                 tone="brand"

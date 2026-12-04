@@ -8,6 +8,7 @@ const rawMessage = (error) =>
   error?.response?.data?.error?.message ?? error?.response?.data?.message;
 
 export const PERMISSION_MOTIVO = {
+  CONTRASENA_PENDIENTE: "CONTRASENA_PENDIENTE",
   SUJETO_SIN_CVU: "SUJETO_SIN_CVU",
   SUJETO_SIN_CREDITOS: "SUJETO_SIN_CREDITOS",
   USUARIO_SIN_PERMISO: "USUARIO_SIN_PERMISO",
@@ -15,6 +16,8 @@ export const PERMISSION_MOTIVO = {
 };
 
 export const PERMISSION_MESSAGES = {
+  CONTRASENA_PENDIENTE:
+    "Todavía no creaste tu contraseña. Entrá por el link que te mandamos por mail.",
   SUJETO_SIN_CVU: "Tu sociedad no tiene PSP habilitado.",
   USUARIO_SIN_PERMISO: "No tenés permiso para realizar esta acción.",
   SUJETO_SIN_CREDITOS: "Tu sociedad no tiene créditos habilitados.",
@@ -55,3 +58,9 @@ export const isOnboardingScopeError = (error) =>
 export const isMissingPspIdentityError = (error) =>
   error?.response?.status === 401 &&
   String(rawMessage(error) ?? "").includes(MISSING_PSP_IDENTITY_MESSAGE);
+
+export const isContrasenaPendienteError = (error) =>
+  getPermissionMotivo(error) === PERMISSION_MOTIVO.CONTRASENA_PENDIENTE;
+
+export const isLinkDeContrasenaMuertoError = (error) =>
+  error?.response?.status === 410 || error?.response?.status === 409;
