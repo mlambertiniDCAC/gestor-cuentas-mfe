@@ -1,7 +1,3 @@
-/**
- * Fecha del grupo como la escribe dcp-frontend en `ListGroup`: día y mes, y
- * el año solamente cuando no es el actual.
- */
 export const fechaLarga = (iso) => {
   const fecha = new Date(iso);
   if (Number.isNaN(fecha.getTime())) return "";
@@ -13,10 +9,6 @@ export const fechaLarga = (iso) => {
   });
 };
 
-/**
- * Agrupa los movimientos en días consecutivos: la fecha va una vez y debajo
- * las filas de ese día.
- */
 export const agruparPorDia = (movimientos) =>
   movimientos.reduce((dias, movimiento) => {
     const clave = movimiento.fechaTexto ?? "";

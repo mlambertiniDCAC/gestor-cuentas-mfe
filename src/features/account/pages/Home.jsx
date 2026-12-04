@@ -22,12 +22,6 @@ const Column = styled.div`
   gap: 16px;
 `;
 
-/**
- * Dos columnas como la Home de dcp-frontend: el saldo a la izquierda con el
- * doble de ancho y la actividad a la derecha. Abajo del corte se apilan, que
- * es donde esta app se separa de ellos: allá el contenido tiene ancho mínimo
- * y scrollea en horizontal.
- */
 const Grilla = styled.div`
   display: grid;
   grid-template-columns: 2fr 1fr;

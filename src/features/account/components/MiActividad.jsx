@@ -1,14 +1,14 @@
 import PropTypes from "prop-types";
-import styled from "styled-components";
-import { LongArrowDownSVG, LongArrowUpSVG } from "src/assets/SVGLibrarie";
+import styled, { useTheme } from "styled-components";
+import {
+  LongArrowDownSVG,
+  LongArrowUpSVG,
+  MovimientosSVG,
+} from "src/assets/SVGLibrarie";
+import Skeleton from "src/components/common/Skeleton";
 import PriceWithCents from "src/components/PriceWithCents";
 import { agruparPorDia } from "../lib/actividad";
 
-/**
- * Lista de actividad con la forma del `ActivityList` de dcp-frontend: la card
- * es gris (neutral[50]) y las filas van blancas adentro, separadas por 2px y
- * con las puntas redondeadas en la primera y la última de cada día.
- */
 const Bloque = styled.section`
   display: flex;
   flex-direction: column;
@@ -108,17 +108,21 @@ const Izquierda = styled.div`
   min-width: 0;
 `;
 
-const Icono = styled.span`
+const Avatar = styled.span`
   display: inline-flex;
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
   width: 40px;
   height: 40px;
-  padding: 4px;
-  border-radius: 10px;
+  border-radius: 50%;
   background-color: ${({ theme, $credito }) =>
     $credito ? theme.colors.green[50] : theme.colors.lightBlue[50]};
+  color: ${({ theme, $credito }) =>
+    $credito ? theme.colors.green[600] : theme.colors.blue[500]};
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
 `;
 
 const Texto = styled.div`
@@ -138,8 +142,11 @@ const Contraparte = styled.span`
 `;
 
 const Concepto = styled.span`
+  overflow: hidden;
   color: ${({ theme }) => theme.colors.neutral[500]};
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 `;
 
 const Monto = styled.span`
@@ -151,23 +158,52 @@ const Monto = styled.span`
   white-space: nowrap;
 `;
 
-const Vacio = styled.p`
+const Vacio = styled.div`
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
   width: 100%;
-  margin: 0;
-  padding: 16px;
+  padding: 40px 16px;
   border-radius: 8px;
   background-color: ${({ theme }) => theme.colors.neutral[0]};
+  text-align: center;
+`;
+
+const VacioTitulo = styled.p`
+  margin: 0;
+  color: ${({ theme }) => theme.colors.neutral[600]};
+  font-size: 14px;
+  font-weight: 700;
+`;
+
+const VacioMensaje = styled.p`
+  max-width: 260px;
+  margin: 0;
   color: ${({ theme }) => theme.colors.neutral[500]};
-  font-size: 13px;
+  font-size: 12px;
+`;
+
+const TextoCargando = styled.div`
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
 `;
 
 export const TOPE = 5;
 
+export const FILAS_CARGANDO = 5;
+
 const partes = (monto) => (monto ?? "").split(",");
+
+const tieneLetras = (texto) => /\p{L}/u.test(texto ?? "");
+
+const inicial = (texto) => texto.trim().slice(0, 1);
 
 const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
   const ultimos = movimientos.slice(0, TOPE);
   const dias = agruparPorDia(ultimos);
+  const theme = useTheme();
 
   return (
     <Bloque>
@@ -180,11 +216,32 @@ const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
         )}
       </Encabezado>
 
-      {ultimos.length === 0 ? (
+      {cargando ? (
+        <Lista aria-hidden="true">
+          {Array.from({ length: FILAS_CARGANDO }, (_, fila) => (
+            <Fila key={fila}>
+              <Izquierda>
+                <Skeleton width="40px" height="40px" borderRadius="50%" />
+                <TextoCargando>
+                  <Skeleton width="130px" height="12px" />
+                  <Skeleton width="80px" height="10px" />
+                </TextoCargando>
+              </Izquierda>
+              <Skeleton width="90px" height="14px" />
+            </Fila>
+          ))}
+        </Lista>
+      ) : ultimos.length === 0 ? (
         <Vacio>
-          {cargando
-            ? "Buscando tu actividad…"
-            : "Todavía no hay actividad en esta cuenta."}
+          <MovimientosSVG
+            width="28"
+            height="25"
+            fill={theme.colors.neutral[200]}
+          />
+          <VacioTitulo>Todavía no hay movimientos</VacioTitulo>
+          <VacioMensaje>
+            Acá vas a ver los pagos que hagas y lo que entre a tu cuenta.
+          </VacioMensaje>
         </Vacio>
       ) : (
         <Grupos>
@@ -193,28 +250,30 @@ const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
               <Fecha>{titulo}</Fecha>
               <Lista>
                 {items.map((movimiento) => {
+                  const nombre = movimiento.contraparte || "Movimiento";
                   const Flecha = movimiento.esCredito
                     ? LongArrowDownSVG
                     : LongArrowUpSVG;
+                  const concepto =
+                    movimiento.detalle ||
+                    (movimiento.esCredito ? "Ingreso" : "Transferencia");
                   const [entero, centavos] = partes(movimiento.montoFormateado);
                   return (
                     <Fila key={movimiento.id}>
                       <Izquierda>
-                        <Icono
+                        <Avatar
                           $credito={movimiento.esCredito}
                           aria-hidden="true"
                         >
-                          <Flecha width="10" height="14" />
-                        </Icono>
+                          {tieneLetras(movimiento.contraparte) ? (
+                            inicial(nombre)
+                          ) : (
+                            <Flecha width="10" height="14" />
+                          )}
+                        </Avatar>
                         <Texto>
-                          <Contraparte>
-                            {movimiento.contraparte ||
-                              movimiento.detalle ||
-                              "Movimiento"}
-                          </Contraparte>
-                          <Concepto>
-                            {movimiento.esCredito ? "Ingreso" : "Transferencia"}
-                          </Concepto>
+                          <Contraparte>{nombre}</Contraparte>
+                          <Concepto>{concepto}</Concepto>
                         </Texto>
                       </Izquierda>
                       <Monto $credito={movimiento.esCredito}>

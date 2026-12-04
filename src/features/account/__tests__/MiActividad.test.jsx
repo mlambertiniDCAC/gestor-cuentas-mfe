@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { ThemeProvider } from "styled-components";
 import { lightTheme } from "../../../assets/themes";
-import MiActividad, { TOPE } from "../components/MiActividad";
+import MiActividad, { FILAS_CARGANDO, TOPE } from "../components/MiActividad";
 import { agruparPorDia, fechaLarga } from "../lib/actividad";
 
 const movimiento = (id, extra = {}) => ({
@@ -63,18 +63,16 @@ describe("MiActividad", () => {
 
   it("sin actividad lo dice y no ofrece ver todos", () => {
     renderCon([]);
-    expect(
-      screen.getByText("Todavía no hay actividad en esta cuenta.")
-    ).toBeTruthy();
+    expect(screen.getByText("Todavía no hay movimientos")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Ver todos" })).toBeNull();
   });
 
-  it("mientras carga no afirma que no hay actividad", () => {
+  it("mientras carga muestra el esqueleto y no afirma que no hay actividad", () => {
     renderCon([], { cargando: true });
-    expect(screen.getByText("Buscando tu actividad…")).toBeTruthy();
-    expect(
-      screen.queryByText("Todavía no hay actividad en esta cuenta.")
-    ).toBeNull();
+    expect(screen.getAllByRole("listitem", { hidden: true })).toHaveLength(
+      FILAS_CARGANDO
+    );
+    expect(screen.queryByText("Todavía no hay movimientos")).toBeNull();
   });
 
   it("lleva al listado completo", () => {
@@ -86,6 +84,22 @@ describe("MiActividad", () => {
   it("sin contraparte ni detalle no deja la fila muda", () => {
     renderCon([movimiento(1, { contraparte: "", detalle: "" })]);
     expect(screen.getByText("Movimiento")).toBeTruthy();
+  });
+
+  it("abre la fila con la inicial del destino", () => {
+    renderCon([movimiento(1, { contraparte: "panaderia.alias" })]);
+    expect(screen.getByText("p")).toBeTruthy();
+  });
+
+  it("un destino sin letras no se convierte en una inicial sin sentido", () => {
+    renderCon([movimiento(1, { contraparte: "0000076300000012345678" })]);
+    expect(screen.queryByText("0")).toBeNull();
+  });
+
+  it("el concepto escrito en el pago le gana al texto del tipo", () => {
+    renderCon([movimiento(1, { detalle: "Flete de noviembre" })]);
+    expect(screen.getByText("Flete de noviembre")).toBeTruthy();
+    expect(screen.queryByText("Transferencia")).toBeNull();
   });
 });
 

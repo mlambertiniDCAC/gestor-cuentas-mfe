@@ -59,3 +59,52 @@ muestra ningún saldo: ese es el próximo paso, no esto.
 
 Lo que no está y en dcp sí: "A acreditar" y la línea del anticipo. Acá no hay anticipos ni
 acreditaciones diferidas — todo lo que entra a la CVU ya está disponible.
+
+## Mi Actividad
+
+La columna derecha de la Home. La forma es la del `ActivityList` de dcp-frontend: card gris
+por fuera, filas blancas adentro separadas por 2px, con las puntas redondeadas solo en la
+primera y la última de cada día. La grilla es de dos columnas —el saldo con el doble de ancho
+que la actividad— y abajo del corte de desktop se apilan, que es donde esta app se separa de
+dcp: allá el contenido tiene ancho mínimo y scrollea en horizontal.
+
+La fecha del grupo se escribe como en el `ListGroup` de ellos: día y mes, y el año solamente
+cuando no es el actual. Los movimientos se agrupan por **días consecutivos**, así la fecha
+aparece una vez y debajo van las filas de ese día.
+
+### La fila no tiene logo, tiene una inicial
+
+dcp muestra el logo de la entidad, de 40×40 y con su color de fondo. Nosotros no podemos: el
+logo, el color, el **nombre** del destinatario y el banco los completa el gateway de DCAC, y
+por PSP no llegan (sección 5 del contrato del listado por cursor). Acá no hay DCAC del otro
+lado a quien preguntarle, así que la fila abre con la inicial del alias en un círculo
+—verde si es un ingreso, celeste si es un pago—, que es el mismo recurso que ya usa el
+resumen del modal de pago. El título es el alias o el CVU; si no hay ninguno, "Movimiento".
+
+Cuando el destino **no tiene letras** —un CVU, veintidós dígitos— no hay inicial que valga:
+un "0" en el círculo no dice nada. Esas filas muestran la flecha de entrada o de salida, que
+es lo que la fila mostraba antes en todos los casos.
+
+### El subtítulo es el concepto, no el tipo
+
+Abajo del nombre va **lo que la persona escribió en "Concepto"** al crear el pago. Cuando el
+movimiento no tiene concepto —los ingresos, por ejemplo— cae a "Ingreso" o "Transferencia".
+
+Lo que dcp muestra ahí es el método de pago ("Transf. Cuenta Terceros"), y es mejor, pero
+`GET /v1/movimientos` no lo trae: el único texto que da es el concepto. El método de pago, el
+estado y el cursor para paginar los devuelve `GET /v1/movimientos/actividad/listados`, que ya
+existe en el gateway y todavía no consumimos.
+
+### Cargando y vacío
+
+Mientras llega el listado se dibujan **cinco filas de esqueleto** con la forma de la fila real
+(círculo, dos líneas de texto, monto), no un cartel que diga "buscando". La lista de esqueleto
+va `aria-hidden`: no es contenido, es la silueta de lo que viene.
+
+Sin movimientos, la card muestra el ícono de movimientos en gris con dos líneas: que todavía
+no hay nada y qué va a aparecer ahí. No dice "en los últimos 30 días" como dcp, porque este
+listado no tiene ventana.
+
+**La fila no tiene hover ni es clickeable**, a diferencia de la de dcp. Allá el hover corre el
+monto y asoma "Ver Detalle" porque hay un detalle que abrir; acá todavía no hay pantalla de
+detalle, y un hover que promete algo que no pasa es peor que no tener hover.
