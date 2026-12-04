@@ -138,6 +138,33 @@ Sin movimientos, la card muestra el ícono de movimientos en gris con dos línea
 no hay nada y qué va a aparecer ahí. No dice "en los últimos 30 días" como dcp, porque este
 listado no tiene ventana.
 
-**La fila no tiene hover ni es clickeable**, a diferencia de la de dcp. Allá el hover corre el
-monto y asoma "Ver Detalle" porque hay un detalle que abrir; acá todavía no hay pantalla de
-detalle, y un hover que promete algo que no pasa es peor que no tener hover.
+### El detalle del movimiento
+
+La fila se abre. Al pasar el mouse la fila se tiñe de celeste, el monto sube 8px y asoma
+"Ver detalle" abajo a la derecha, igual que la de dcp; también se abre con Enter desde el
+teclado, porque la fila se anuncia como botón. Sin `onAbrir` no hace nada de eso: no se
+promete un click que no pasa.
+
+Lleva a `/movimientos/:id`, una pantalla propia como la de dcp, no un modal.
+
+**No pide nada al back.** El ítem del listado de actividad ya trae todo lo que la pantalla
+muestra: el método de pago, el importe, el estado, las fechas de creación, autorización y
+ejecución, el motivo, el destinatario y el desglose (`detalleMovimiento`: monto de la
+transacción, impuestos y total). La pantalla busca el movimiento en los que ya están en el
+store; si entrás por la URL directa —o recargás— pide la primera página de la actividad (y
+las cuentas, que en la Home las pide esa pantalla) y lo busca ahí.
+
+Por eso un movimiento viejo, más allá de la primera página, abierto por URL directa no se
+encuentra: ahí la pantalla lo dice y ofrece volver, en vez de quedarse cargando para siempre.
+El día que haga falta, `GET /v1/movimientos/:id` existe en el gateway.
+
+Qué muestra y qué no: el resumen repite el método de pago como título, así que **el concepto
+solo aparece si la persona escribió uno** (`conceptoRef`), no el relleno que usa la fila. La
+fecha de creación va en el resumen y no se repite como fila. En un ingreso no hay
+destinatario, ni método, ni motivo: esas filas no se dibujan, y el monto del desglose se llama
+"Monto acreditado" en vez de "Monto transferido".
+
+Lo que no está, y es de DCAC: el logo y el nombre del destinatario, y **quién creó y quién
+autorizó** el pago, que llegan como `creacionPorUuid` y `autorizacionPorUuid`. dcp los muestra
+al pie como un historial; acá serían dos uuid, que no le dicen nada a nadie. Tampoco está el
+comprobante, que tiene su propia ruta (`GET /v1/movimientos/:id/comprobante`).

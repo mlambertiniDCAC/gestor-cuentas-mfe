@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import styled, { useTheme } from "styled-components";
 import {
+  ArrowForwardSVG,
   LongArrowDownSVG,
   LongArrowUpSVG,
   MovimientosSVG,
@@ -11,6 +12,7 @@ import Skeleton from "src/components/common/Skeleton";
 import { Spinner } from "src/components/common/Spinner";
 import PriceWithCents from "src/components/PriceWithCents";
 import { agruparPorDia } from "../lib/actividad";
+import { ESTADO_SIN_BADGE, TONOS } from "../lib/tonos";
 
 const Bloque = styled.section`
   display: flex;
@@ -89,6 +91,7 @@ const Lista = styled.ul`
 `;
 
 const Fila = styled.li`
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -96,6 +99,12 @@ const Fila = styled.li`
   width: 100%;
   padding: 16px;
   background-color: ${({ theme }) => theme.colors.neutral[0]};
+  cursor: ${({ $abrible }) => ($abrible ? "pointer" : "default")};
+
+  &:hover {
+    background-color: ${({ theme, $abrible }) =>
+      $abrible ? theme.colors.lightBlue[50] : theme.colors.neutral[0]};
+  }
 
   &:first-child {
     border-radius: 8px 8px 0 0;
@@ -163,13 +172,6 @@ const Concepto = styled.span`
   white-space: nowrap;
 `;
 
-const TONOS = {
-  danger: ["red", 50, 700],
-  warning: ["yellow", 50, 700],
-  info: ["lightBlue", 50, 700],
-  neutral: ["neutral", 100, 600],
-};
-
 const Estado = styled.span`
   max-width: 100%;
   overflow: hidden;
@@ -189,8 +191,34 @@ const Estado = styled.span`
   white-space: nowrap;
 `;
 
+const VerDetalle = styled.span`
+  position: absolute;
+  right: 16px;
+  bottom: 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  opacity: 0;
+  color: ${({ theme }) => theme.colors.lightBlue[500]};
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.15s ease;
+
+  ${Fila}:hover & {
+    opacity: 1;
+  }
+`;
+
 const Monto = styled.span`
   flex-shrink: 0;
+  transition: transform 0.15s ease;
+
+  ${Fila}:hover & {
+    transform: ${({ $abrible }) => ($abrible ? "translateY(-8px)" : "none")};
+  }
+
   color: ${({ theme, $credito, $sinEfecto }) => {
     if ($sinEfecto) return theme.colors.neutral[400];
     return $credito ? theme.colors.green[600] : theme.colors.neutral[700];
@@ -250,8 +278,6 @@ export const FILAS_CARGANDO = 5;
 
 const MARGEN_CENTINELA_PX = 120;
 
-const ESTADO_SIN_BADGE = "success";
-
 const partes = (monto, credito) =>
   `${credito ? "+ " : ""}${monto ?? ""}`.split(",");
 
@@ -266,6 +292,7 @@ const MiActividad = ({
   paginando = false,
   hayMas = false,
   onPaginar,
+  onAbrir,
   error = null,
 }) => {
   const theme = useTheme();
@@ -360,7 +387,19 @@ const MiActividad = ({
                     movimiento.esCredito
                   );
                   return (
-                    <Fila key={movimiento.id}>
+                    <Fila
+                      key={movimiento.id}
+                      $abrible={Boolean(onAbrir)}
+                      role={onAbrir ? "button" : undefined}
+                      tabIndex={onAbrir ? 0 : undefined}
+                      onClick={() => onAbrir?.(movimiento)}
+                      onKeyDown={(evento) => {
+                        if (evento.key === "Enter" || evento.key === " ") {
+                          evento.preventDefault();
+                          onAbrir?.(movimiento);
+                        }
+                      }}
+                    >
                       <Izquierda>
                         <Avatar
                           $credito={movimiento.esCredito}
@@ -388,9 +427,20 @@ const MiActividad = ({
                       <Monto
                         $credito={movimiento.esCredito}
                         $sinEfecto={movimiento.sinEfecto}
+                        $abrible={Boolean(onAbrir)}
                       >
                         <PriceWithCents price={entero} cents={centavos} />
                       </Monto>
+                      {onAbrir && (
+                        <VerDetalle aria-hidden="true">
+                          Ver detalle
+                          <ArrowForwardSVG
+                            width="10"
+                            height="10"
+                            fill="currentColor"
+                          />
+                        </VerDetalle>
+                      )}
                     </Fila>
                   );
                 })}
@@ -416,6 +466,7 @@ MiActividad.propTypes = {
   paginando: PropTypes.bool,
   hayMas: PropTypes.bool,
   onPaginar: PropTypes.func,
+  onAbrir: PropTypes.func,
   error: PropTypes.string,
 };
 

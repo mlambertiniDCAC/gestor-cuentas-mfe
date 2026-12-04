@@ -21,10 +21,21 @@ export const adaptActividad = (raw) => {
       raw.metodoPagoTextCorto ||
       raw.metodoPagoText ||
       "",
+    conceptoEscrito: raw.conceptoRef || raw.detalle || "",
     montoFormateado: raw.montoFormateado ?? "",
     esCredito: raw.type === TIPO_INGRESO,
     estado: STATUS_LABEL[crudo] ?? null,
     tono: STATUS_TONE[crudo] ?? null,
     sinEfecto: ESTADOS_SIN_EFECTO.includes(crudo),
+    metodoPago: raw.metodoPagoText ?? "",
+    motivo: raw.motivo ?? "",
+    fechaCreado: raw.fechaCreado ?? "",
+    fechaAutorizado: raw.fechaAutorizado ?? "",
+    fechaEjecucion: raw.fechaProgramadaEjecucion ?? "",
+    desglose: {
+      transferido: raw.detalleMovimiento?.monto_transaccion ?? "",
+      impuestos: raw.detalleMovimiento?.impuestos ?? "",
+      total: raw.detalleMovimiento?.movimiento ?? "",
+    },
   };
 };

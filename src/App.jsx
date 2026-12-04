@@ -18,6 +18,7 @@ import SesionSinPromoverPage from "./features/onboarding/pages/SesionSinPromover
 import Home from "./features/account/pages/Home";
 import SelectorDeCuentaConectado from "./features/account/components/SelectorDeCuentaConectado";
 import Payments from "./features/payments/pages/Payments";
+import MovimientoPage from "./features/account/pages/MovimientoPage";
 import { fetchSujetos } from "./features/onboarding/store/onboardingActions";
 import { selectPuedeOperar } from "./features/onboarding/store/onboardingSlice";
 
@@ -60,6 +61,13 @@ const TITULO_DE_LA_RUTA = {
   "/alta": "Alta de cuenta",
 };
 
+const RUTA_MOVIMIENTO = "/movimientos/";
+
+const tituloDeRuta = (pathname) => {
+  if (pathname.startsWith(RUTA_MOVIMIENTO)) return "Detalle del movimiento";
+  return TITULO_DE_LA_RUTA[pathname] ?? "Inicio";
+};
+
 const AuthenticatedApp = () => {
   const { pathname } = useLocation();
 
@@ -67,7 +75,7 @@ const AuthenticatedApp = () => {
     <Fondo>
       <Sidebar />
       <Contenido>
-        <EncabezadoPagina titulo={TITULO_DE_LA_RUTA[pathname] ?? "Inicio"}>
+        <EncabezadoPagina titulo={tituloDeRuta(pathname)}>
           <SelectorDeCuentaConectado />
         </EncabezadoPagina>
         <Main>
@@ -75,6 +83,7 @@ const AuthenticatedApp = () => {
             <Route path="/" element={<Home />} />
             <Route path="/pagos" element={<Payments />} />
             <Route path="/alta" element={<AltaContainer />} />
+            <Route path="/movimientos/:id" element={<MovimientoPage />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </Main>

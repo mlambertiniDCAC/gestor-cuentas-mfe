@@ -114,6 +114,7 @@ const Home = () => {
               )
             }
             error={actividad.error}
+            onAbrir={(movimiento) => navigate(`/movimientos/${movimiento.id}`)}
             onVerTodo={() => navigate("/pagos")}
           />
         </Columna>

@@ -120,6 +120,26 @@ describe("MiActividad", () => {
     expect(screen.getByText("destino-1")).toBeTruthy();
   });
 
+  it("abre el movimiento al que se le hace click", () => {
+    const onAbrir = vi.fn();
+    renderCon([movimiento(1)], { onAbrir });
+    fireEvent.click(screen.getByText("destino-1"));
+    expect(onAbrir).toHaveBeenCalledTimes(1);
+    expect(onAbrir.mock.calls[0][0].id).toBe("1");
+  });
+
+  it("también se abre con el teclado", () => {
+    const onAbrir = vi.fn();
+    renderCon([movimiento(1)], { onAbrir });
+    fireEvent.keyDown(screen.getAllByRole("button")[1], { key: "Enter" });
+    expect(onAbrir).toHaveBeenCalledTimes(1);
+  });
+
+  it("sin a dónde ir, la fila no se anuncia como botón", () => {
+    renderCon([movimiento(1)]);
+    expect(screen.getAllByRole("button")).toHaveLength(1);
+  });
+
   it("lleva al listado completo", () => {
     const onVerTodo = renderCon([movimiento(1)]);
     fireEvent.click(screen.getByRole("button", { name: "Ver todos" }));
