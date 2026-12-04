@@ -83,6 +83,18 @@ describe("adaptActividad", () => {
     expect(movimiento.tono).toBeNull();
   });
 
+  it("solo está ejecutado con el movimiento y la transacción cerrados", () => {
+    expect(
+      adaptActividad(crudo({ estadoTransaccion: "COMPLETED" })).ejecutado
+    ).toBe(true);
+    expect(adaptActividad(crudo()).ejecutado).toBe(false);
+    expect(
+      adaptActividad(
+        crudo({ estadoMovimiento: "ENVIADO", estadoTransaccion: "COMPLETED" })
+      ).ejecutado
+    ).toBe(false);
+  });
+
   it("guarda el cursor y el día con los que se pagina y se agrupa", () => {
     const movimiento = adaptActividad(crudo());
     expect(movimiento.cursor).toBe("abc");

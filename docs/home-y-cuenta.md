@@ -164,7 +164,25 @@ fecha de creación va en el resumen y no se repite como fila. En un ingreso no h
 destinatario, ni método, ni motivo: esas filas no se dibujan, y el monto del desglose se llama
 "Monto acreditado" en vez de "Monto transferido".
 
-Lo que no está, y es de DCAC: el logo y el nombre del destinatario, y **quién creó y quién
-autorizó** el pago, que llegan como `creacionPorUuid` y `autorizacionPorUuid`. dcp los muestra
-al pie como un historial; acá serían dos uuid, que no le dicen nada a nadie. Tampoco está el
-comprobante, que tiene su propia ruta (`GET /v1/movimientos/:id/comprobante`).
+### El ID Coelsa sale del comprobante
+
+El **ID Coelsa** y el **N° de operación** no vienen en el listado de actividad: los devuelve
+`GET /v1/movimientos/:id/comprobante`, que es otra ruta. Así que el detalle la pide, pero
+**solo cuando el movimiento está ejecutado**: movimiento `REALIZADO` _y_ transacción
+`COMPLETED`, el mismo par que valida ms-psp antes de armar el comprobante. Cualquier otro
+estado da 404, así que ni se pregunta: las dos filas simplemente no se dibujan.
+
+Es la misma regla que `isPspMovementExecuted` en dcp-frontend, y por eso no alcanza con mirar
+`estadoUnificado`: un ingreso acreditado llega con el movimiento `REALIZADO` y la transacción
+en `null`, y no tiene comprobante.
+
+Las filas aparecen cuando llega la respuesta; no hay esqueleto para dos renglones. Si el
+pedido falla, no se muestran y el resto del detalle queda igual.
+
+**El comprobante trae más de lo que hoy se muestra**: el nombre, el CUIT, el CVU y la
+plataforma del remitente y del destinatario. O sea que el nombre real de la contraparte —lo
+que el listado no da— sí está disponible para un movimiento ejecutado.
+
+Lo que no está, y es de DCAC: el logo del destinatario, y **quién creó y quién autorizó** el
+pago, que llegan como `creacionPorUuid` y `autorizacionPorUuid`. dcp los muestra al pie como
+un historial; acá serían dos uuid, que no le dicen nada a nadie.

@@ -1,5 +1,5 @@
 import { createSlice } from "@reduxjs/toolkit";
-import { fetchActividad } from "./actividadActions";
+import { fetchActividad, fetchComprobante } from "./actividadActions";
 
 const initialState = {
   items: [],
@@ -9,6 +9,7 @@ const initialState = {
   error: null,
   errorForbidden: false,
   cuentaPedida: undefined,
+  comprobante: { movimientoId: null, datos: null },
 };
 
 const actividadSlice = createSlice({
@@ -41,6 +42,24 @@ const actividadSlice = createSlice({
           ? [...state.items, ...action.payload.items]
           : action.payload.items;
         state.proximoCursor = action.payload.proximoCursor;
+      })
+      .addCase(fetchComprobante.pending, (state, action) => {
+        state.comprobante = {
+          movimientoId: action.meta.arg.movimientoId,
+          datos: null,
+        };
+      })
+      .addCase(fetchComprobante.fulfilled, (state, action) => {
+        if (action.meta.arg.movimientoId !== state.comprobante.movimientoId) {
+          return;
+        }
+        state.comprobante.datos = action.payload;
+      })
+      .addCase(fetchComprobante.rejected, (state, action) => {
+        if (action.meta.arg.movimientoId !== state.comprobante.movimientoId) {
+          return;
+        }
+        state.comprobante.datos = null;
       })
       .addCase(fetchActividad.rejected, (state, action) => {
         const { cuentaCvuId, after } = action.meta.arg;

@@ -8,7 +8,7 @@ import { InfoMessage } from "src/components/common/InfoMessage";
 import DetalleMovimiento from "../components/DetalleMovimiento";
 import { fetchMyAccounts } from "../store/accountActions";
 import { selectSelectedAccount } from "../store/accountSlice";
-import { fetchActividad } from "../store/actividadActions";
+import { fetchActividad, fetchComprobante } from "../store/actividadActions";
 
 const Centro = styled.div`
   display: flex;
@@ -27,7 +27,9 @@ const MovimientoPage = () => {
   const navigate = useNavigate();
   const account = useSelector(selectSelectedAccount);
   const cuentasStatus = useSelector((state) => state.account.status);
-  const { items, status } = useSelector((state) => state.actividad);
+  const { items, status, comprobante } = useSelector(
+    (state) => state.actividad
+  );
   const movimiento = items.find((fila) => fila.id === id);
 
   useEffect(() => {
@@ -39,6 +41,12 @@ const MovimientoPage = () => {
       dispatch(fetchActividad({ cuentaCvuId: account.id }));
     }
   }, [dispatch, movimiento, account?.id, status]);
+
+  useEffect(() => {
+    if (movimiento?.ejecutado && comprobante.movimientoId !== id) {
+      dispatch(fetchComprobante({ movimientoId: id }));
+    }
+  }, [dispatch, id, movimiento?.ejecutado, comprobante.movimientoId]);
 
   const volver = () => navigate("/");
 
@@ -70,6 +78,7 @@ const MovimientoPage = () => {
   return (
     <DetalleMovimiento
       movimiento={movimiento}
+      comprobante={comprobante.movimientoId === id ? comprobante.datos : null}
       onVolver={volver}
       textoVolver={VOLVER}
     />

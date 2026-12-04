@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import reducer, { selectHayMasActividad } from "../store/actividadSlice";
-import { fetchActividad } from "../store/actividadActions";
+import { fetchActividad, fetchComprobante } from "../store/actividadActions";
 
 const fila = (id) => ({ id: String(id), dia: "2026-01-15" });
 
@@ -14,6 +14,7 @@ const estadoCon = (extra = {}) => ({
   error: null,
   errorForbidden: false,
   cuentaPedida: 11,
+  comprobante: { movimientoId: null, datos: null },
   ...extra,
 });
 
@@ -93,6 +94,35 @@ describe("actividadSlice", () => {
       fetchActividad.fulfilled(pagina([fila(99)]), "r", { cuentaCvuId: 11 })
     );
     expect(estado.items.map((m) => m.id)).toEqual(["1"]);
+  });
+
+  it("guarda el comprobante del movimiento que se está mirando", () => {
+    const datos = { idCoelsa: "1-2-3", numeroOperacion: "202" };
+    const estado = reducer(
+      estadoCon({ comprobante: { movimientoId: "202", datos: null } }),
+      fetchComprobante.fulfilled(datos, "r", { movimientoId: "202" })
+    );
+    expect(estado.comprobante.datos).toEqual(datos);
+  });
+
+  it("el comprobante de otro movimiento no pisa al abierto", () => {
+    const estado = reducer(
+      estadoCon({ comprobante: { movimientoId: "202", datos: null } }),
+      fetchComprobante.fulfilled({ idCoelsa: "9-9-9" }, "r", {
+        movimientoId: "198",
+      })
+    );
+    expect(estado.comprobante.datos).toBeNull();
+  });
+
+  it("pedir otro comprobante limpia el anterior", () => {
+    const estado = reducer(
+      estadoCon({
+        comprobante: { movimientoId: "202", datos: { idCoelsa: "1-2-3" } },
+      }),
+      fetchComprobante.pending("r", { movimientoId: "198" })
+    );
+    expect(estado.comprobante).toEqual({ movimientoId: "198", datos: null });
   });
 
   it("hay más mientras haya cursor", () => {

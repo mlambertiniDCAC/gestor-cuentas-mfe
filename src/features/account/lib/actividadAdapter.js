@@ -4,6 +4,10 @@ const TIPO_INGRESO = "ingreso";
 
 const ESTADOS_SIN_EFECTO = ["RECHAZADO", "CANCELADO", "FALLIDO", "FAILED"];
 
+const MOVIMIENTO_EJECUTADO = "REALIZADO";
+
+const TRANSACCION_EJECUTADA = "COMPLETED";
+
 export const estadoCrudo = (raw) =>
   raw.estadoTransaccion ?? raw.estadoMovimiento ?? null;
 
@@ -27,6 +31,9 @@ export const adaptActividad = (raw) => {
     estado: STATUS_LABEL[crudo] ?? null,
     tono: STATUS_TONE[crudo] ?? null,
     sinEfecto: ESTADOS_SIN_EFECTO.includes(crudo),
+    ejecutado:
+      raw.estadoMovimiento === MOVIMIENTO_EJECUTADO &&
+      raw.estadoTransaccion === TRANSACCION_EJECUTADA,
     metodoPago: raw.metodoPagoText ?? "",
     motivo: raw.motivo ?? "",
     fechaCreado: raw.fechaCreado ?? "",

@@ -27,10 +27,11 @@ const movimiento = (extra = {}) => ({
   ...extra,
 });
 
-const renderCon = (datos, onVolver = vi.fn()) => {
+const renderCon = (datos, props = {}) => {
+  const onVolver = props.onVolver ?? vi.fn();
   render(
     <ThemeProvider theme={lightTheme}>
-      <DetalleMovimiento movimiento={datos} onVolver={onVolver} />
+      <DetalleMovimiento movimiento={datos} onVolver={onVolver} {...props} />
     </ThemeProvider>
   );
   return onVolver;
@@ -79,6 +80,21 @@ describe("DetalleMovimiento", () => {
     expect(screen.queryByText("Destinatario")).toBeNull();
     expect(screen.queryByText("Motivo")).toBeNull();
     expect(screen.getByText("N° de movimiento")).toBeTruthy();
+  });
+
+  it("muestra el ID Coelsa y el número de operación del comprobante", () => {
+    renderCon(movimiento(), {
+      comprobante: { idCoelsa: "1-2-3-4", numeroOperacion: "202" },
+    });
+    expect(screen.getByText("ID Coelsa")).toBeTruthy();
+    expect(screen.getByText("1-2-3-4")).toBeTruthy();
+    expect(screen.getByText("N° de operación")).toBeTruthy();
+  });
+
+  it("sin comprobante no deja las filas de los identificadores vacías", () => {
+    renderCon(movimiento());
+    expect(screen.queryByText("ID Coelsa")).toBeNull();
+    expect(screen.queryByText("N° de operación")).toBeNull();
   });
 
   it("vuelve al listado", () => {

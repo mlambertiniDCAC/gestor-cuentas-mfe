@@ -158,6 +158,7 @@ FilaDato.propTypes = {
 
 const DetalleMovimiento = ({
   movimiento,
+  comprobante = null,
   onVolver,
   textoVolver = "Volver",
 }) => {
@@ -210,6 +211,11 @@ const DetalleMovimiento = ({
         <Grupo>
           <FilaDato etiqueta="Destinatario" valor={movimiento.contraparte} />
           <FilaDato etiqueta="N° de movimiento" valor={`#${movimiento.id}`} />
+          <FilaDato
+            etiqueta="N° de operación"
+            valor={comprobante?.numeroOperacion}
+          />
+          <FilaDato etiqueta="ID Coelsa" valor={comprobante?.idCoelsa} />
         </Grupo>
 
         {hayDesglose && (
@@ -240,6 +246,10 @@ const DetalleMovimiento = ({
 
 DetalleMovimiento.propTypes = {
   movimiento: PropTypes.object.isRequired,
+  comprobante: PropTypes.shape({
+    idCoelsa: PropTypes.string,
+    numeroOperacion: PropTypes.string,
+  }),
   onVolver: PropTypes.func.isRequired,
   textoVolver: PropTypes.string,
 };

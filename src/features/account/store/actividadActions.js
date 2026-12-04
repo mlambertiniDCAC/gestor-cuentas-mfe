@@ -5,6 +5,7 @@ import {
   getPermissionMotivo,
   isForbidden,
 } from "src/lib/apiError";
+import { unwrap } from "src/lib/apiResponse";
 import { adaptActividad } from "../lib/actividadAdapter";
 
 export const RUTA_ACTIVIDAD = "/v1/movimientos/actividad/listados";
@@ -33,6 +34,28 @@ export const fetchActividad = createAsyncThunk(
         motivo: getPermissionMotivo(error),
         forbidden: isForbidden(error),
       });
+    }
+  }
+);
+
+export const fetchComprobante = createAsyncThunk(
+  "actividad/comprobante",
+  async ({ movimientoId }, { rejectWithValue }) => {
+    try {
+      const response = await axiosInstance.get(
+        `/v1/movimientos/${encodeURIComponent(movimientoId)}/comprobante`
+      );
+      const comprobante = unwrap(response) ?? {};
+      return {
+        idCoelsa: comprobante.idCoelsa ?? "",
+        numeroOperacion:
+          comprobante.numeroOperacion === null ||
+          comprobante.numeroOperacion === undefined
+            ? ""
+            : String(comprobante.numeroOperacion),
+      };
+    } catch (error) {
+      return rejectWithValue(getApiErrorMessage(error));
     }
   }
 );
