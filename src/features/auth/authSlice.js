@@ -3,6 +3,8 @@ import axiosInstance from "../../lib/axiosInstance";
 import { authStorage } from "../../lib/authStorage";
 import {
   getApiErrorMessage,
+  isContrasenaPendienteError,
+  isLinkDeContrasenaMuertoError,
   isMissingPspIdentityError,
 } from "../../lib/apiError";
 import { fetchMyAccounts } from "../account/store/accountActions";
@@ -22,8 +24,52 @@ export const login = createAsyncThunk(
       return rejectWithValue({
         message: getApiErrorMessage(error),
         needsOnboarding: isMissingPspIdentityError(error),
+        contrasenaPendiente: isContrasenaPendienteError(error),
       });
     }
+  }
+);
+
+export const verificarLinkDeContrasena = createAsyncThunk(
+  "auth/verificarLinkDeContrasena",
+  async (token, { rejectWithValue }) => {
+    try {
+      await axiosInstance.get("/v1/auth/setear-contrasena", {
+        params: { token },
+      });
+      return true;
+    } catch (error) {
+      return rejectWithValue({ message: getApiErrorMessage(error) });
+    }
+  }
+);
+
+export const setearContrasena = createAsyncThunk(
+  "auth/setearContrasena",
+  async ({ token, mail, password }, { rejectWithValue }) => {
+    try {
+      const response = await axiosInstance.post("/v1/auth/setear-contrasena", {
+        token,
+        mail,
+        password,
+      });
+      return response.data;
+    } catch (error) {
+      return rejectWithValue({
+        message: getApiErrorMessage(error),
+        linkMuerto: isLinkDeContrasenaMuertoError(error),
+      });
+    }
+  }
+);
+
+export const reenviarLinkDeContrasena = createAsyncThunk(
+  "auth/reenviarLinkDeContrasena",
+  async (mail) => {
+    await axiosInstance
+      .post("/v1/auth/setear-contrasena/reenviar", { mail })
+      .catch(() => null);
+    return true;
   }
 );
 
@@ -38,6 +84,13 @@ const initialState = {
   error: null,
   needsOnboarding: false,
   sesionEnOnboarding: false,
+  contrasenaPendiente: false,
+  linkStatus: "idle",
+  linkError: null,
+  setearStatus: "idle",
+  setearError: null,
+  reenvioEnviado: false,
+  tokenDeContrasena: null,
 };
 
 const authSlice = createSlice({
@@ -47,6 +100,10 @@ const authSlice = createSlice({
     markOnboarding: (state) => {
       state.sesionEnOnboarding = true;
     },
+    guardarTokenDeContrasena: (state, action) => {
+      if (state.tokenDeContrasena) return;
+      state.tokenDeContrasena = action.payload;
+    },
   },
   extraReducers: (builder) => {
     builder
@@ -54,6 +111,8 @@ const authSlice = createSlice({
         state.status = "loading";
         state.error = null;
         state.needsOnboarding = false;
+        state.contrasenaPendiente = false;
+        state.reenvioEnviado = false;
       })
       .addCase(login.fulfilled, (state, action) => {
         const { token } = action.payload;
@@ -68,6 +127,48 @@ const authSlice = createSlice({
         state.status = "failed";
         state.error = action.payload?.message ?? null;
         state.needsOnboarding = Boolean(action.payload?.needsOnboarding);
+        state.contrasenaPendiente = Boolean(
+          action.payload?.contrasenaPendiente
+        );
+      })
+      .addCase(verificarLinkDeContrasena.pending, (state) => {
+        state.linkStatus = "loading";
+        state.linkError = null;
+      })
+      .addCase(verificarLinkDeContrasena.fulfilled, (state) => {
+        state.linkStatus = "valido";
+      })
+      .addCase(verificarLinkDeContrasena.rejected, (state, action) => {
+        state.linkStatus = "invalido";
+        state.linkError = action.payload?.message ?? null;
+      })
+      .addCase(setearContrasena.pending, (state) => {
+        state.setearStatus = "loading";
+        state.setearError = null;
+      })
+      .addCase(setearContrasena.fulfilled, (state, action) => {
+        const { token } = action.payload;
+        authStorage.setToken(token);
+        authStorage.setSujetoId(null);
+        state.token = token;
+        state.sujetoId = null;
+        state.setearStatus = "idle";
+        state.setearError = null;
+        state.status = "idle";
+        state.error = null;
+        state.contrasenaPendiente = false;
+        state.sesionEnOnboarding = false;
+      })
+      .addCase(setearContrasena.rejected, (state, action) => {
+        state.setearStatus = "failed";
+        state.setearError = action.payload?.message ?? null;
+        if (action.payload?.linkMuerto) {
+          state.linkStatus = "invalido";
+          state.linkError = action.payload?.message ?? null;
+        }
+      })
+      .addCase(reenviarLinkDeContrasena.fulfilled, (state) => {
+        state.reenvioEnviado = true;
       })
       .addCase(logout.fulfilled, (state) => {
         authStorage.clear();
@@ -102,5 +203,5 @@ const authSlice = createSlice({
   },
 });
 
-export const { markOnboarding } = authSlice.actions;
+export const { markOnboarding, guardarTokenDeContrasena } = authSlice.actions;
 export default authSlice.reducer;

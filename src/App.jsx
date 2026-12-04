@@ -11,6 +11,7 @@ import Skeleton from "./components/common/Skeleton";
 import { InfoMessage } from "./components/common/InfoMessage";
 import { Button } from "./components/Button";
 import LoginPage from "./features/auth/LoginPage";
+import SetearContrasenaPage from "./features/auth/SetearContrasenaPage";
 import RegistroPage from "./features/onboarding/pages/RegistroPage";
 import LandingPage from "./features/landing/pages/LandingPage";
 import AltaContainer from "./features/onboarding/pages/AltaContainer";
@@ -151,8 +152,11 @@ const SinSesion = () => {
   );
 };
 
+export const RUTA_SETEAR_CONTRASENA = "/setear-contrasena";
+
 const App = () => {
   const token = useSelector((state) => state.auth.token);
+  const { pathname } = useLocation();
 
   useEffect(() => {
     ensureFonts();
@@ -160,7 +164,13 @@ const App = () => {
 
   return (
     <ThemeProvider theme={lightTheme}>
-      {token ? <SesionContent /> : <SinSesion />}
+      {pathname === RUTA_SETEAR_CONTRASENA ? (
+        <SetearContrasenaPage />
+      ) : token ? (
+        <SesionContent />
+      ) : (
+        <SinSesion />
+      )}
     </ThemeProvider>
   );
 };

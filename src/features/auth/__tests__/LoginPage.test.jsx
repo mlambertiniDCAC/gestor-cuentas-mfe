@@ -106,4 +106,46 @@ describe("LoginPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
     expect(await screen.findByText("credenciales inválidas")).toBeTruthy();
   });
+
+  it("ofrece reenviar el link cuando el login dice que falta la contraseña", async () => {
+    post.mockRejectedValueOnce({
+      response: {
+        status: 403,
+        data: {
+          error: {
+            message: "falta la contraseña",
+            motivo: "CONTRASENA_PENDIENTE",
+          },
+        },
+      },
+    });
+    const store = renderPage();
+    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
+      target: { value: "ana@b.com" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Tu contraseña"), {
+      target: { value: "secreta" },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
+
+    const boton = await screen.findByRole("button", {
+      name: "Reenviarme el link",
+    });
+    await waitFor(() =>
+      expect(store.getState().auth.contrasenaPendiente).toBe(true)
+    );
+
+    post.mockResolvedValueOnce({ data: {} });
+    fireEvent.click(boton);
+
+    expect(
+      await screen.findByText(
+        "Si ese mail tiene una cuenta pendiente, te llega un link nuevo en unos minutos."
+      )
+    ).toBeTruthy();
+    expect(post).toHaveBeenLastCalledWith(
+      "/v1/auth/setear-contrasena/reenviar",
+      { mail: "ana@b.com" }
+    );
+  });
 });
