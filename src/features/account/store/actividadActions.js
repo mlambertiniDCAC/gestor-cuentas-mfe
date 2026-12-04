@@ -52,7 +52,7 @@ export const fetchComprobante = createAsyncThunk(
       );
       const comprobante = unwrap(response) ?? {};
       return {
-        idCoelsa: comprobante.idCoelsa ?? "",
+        idTransaccion: comprobante.idCoelsa ?? "",
         numeroOperacion:
           comprobante.numeroOperacion === null ||
           comprobante.numeroOperacion === undefined

@@ -97,7 +97,7 @@ describe("actividadSlice", () => {
   });
 
   it("guarda el comprobante del movimiento que se está mirando", () => {
-    const datos = { idCoelsa: "1-2-3", numeroOperacion: "202" };
+    const datos = { idTransaccion: "1-2-3", numeroOperacion: "202" };
     const estado = reducer(
       estadoCon({ comprobante: { movimientoId: "202", datos: null } }),
       fetchComprobante.fulfilled(datos, "r", { movimientoId: "202" })
@@ -108,7 +108,7 @@ describe("actividadSlice", () => {
   it("el comprobante de otro movimiento no pisa al abierto", () => {
     const estado = reducer(
       estadoCon({ comprobante: { movimientoId: "202", datos: null } }),
-      fetchComprobante.fulfilled({ idCoelsa: "9-9-9" }, "r", {
+      fetchComprobante.fulfilled({ idTransaccion: "9-9-9" }, "r", {
         movimientoId: "198",
       })
     );
@@ -118,7 +118,7 @@ describe("actividadSlice", () => {
   it("pedir otro comprobante limpia el anterior", () => {
     const estado = reducer(
       estadoCon({
-        comprobante: { movimientoId: "202", datos: { idCoelsa: "1-2-3" } },
+        comprobante: { movimientoId: "202", datos: { idTransaccion: "1-2-3" } },
       }),
       fetchComprobante.pending("r", { movimientoId: "198" })
     );

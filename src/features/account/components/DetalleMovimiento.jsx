@@ -238,7 +238,10 @@ const DetalleMovimiento = ({
             etiqueta="N° de operación"
             valor={comprobante?.numeroOperacion}
           />
-          <FilaDato etiqueta="ID Coelsa" valor={comprobante?.idCoelsa} />
+          <FilaDato
+            etiqueta="ID de transacción"
+            valor={comprobante?.idTransaccion}
+          />
         </Grupo>
 
         {hayDesglose && (
@@ -270,7 +273,7 @@ const DetalleMovimiento = ({
 DetalleMovimiento.propTypes = {
   movimiento: PropTypes.object.isRequired,
   comprobante: PropTypes.shape({
-    idCoelsa: PropTypes.string,
+    idTransaccion: PropTypes.string,
     numeroOperacion: PropTypes.string,
     remitente: PropTypes.object,
     destinatario: PropTypes.object,

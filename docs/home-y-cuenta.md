@@ -164,10 +164,10 @@ fecha de creación va en el resumen y no se repite como fila. En un ingreso no h
 destinatario, ni método, ni motivo: esas filas no se dibujan, y el monto del desglose se llama
 "Monto acreditado" en vez de "Monto transferido".
 
-### El ID Coelsa sale del comprobante
+### Los identificadores salen del comprobante
 
-El **ID Coelsa** y el **N° de operación** no vienen en el listado de actividad: los devuelve
-`GET /v1/movimientos/:id/comprobante`, que es otra ruta. Así que el detalle la pide, pero
+El **N° de operación** y el **ID de transacción** no vienen en el listado de actividad: los
+devuelve `GET /v1/movimientos/:id/comprobante`, que es otra ruta. Así que el detalle la pide, pero
 **solo cuando el movimiento está ejecutado**: movimiento `REALIZADO` _y_ transacción
 `COMPLETED`, el mismo par que valida ms-psp antes de armar el comprobante. Cualquier otro
 estado da 404, así que ni se pregunta: las dos filas simplemente no se dibujan.
@@ -188,6 +188,23 @@ En un ingreso la contraparte es el **remitente**, no el destinatario: la fila ca
 y lee la otra punta del comprobante.
 
 Del comprobante quedan sin usar el CUIT y el CVU de las dos puntas.
+
+### El ID Coelsa no se puede mostrar todavía
+
+El comprobante trae un campo `idCoelsa`, y **no es el ID Coelsa**: es el identificador de la
+transacción en el banco. Verificado contra la base de stage, en solo lectura: la tabla
+`psp.psp_transacciones` tiene las dos columnas, y el valor que el comprobante manda como
+`idCoelsa` es el de `banco_transaccion_id`, carácter por carácter. El ID Coelsa de verdad vive
+en `coelsa_id`, es alfanumérico (22 caracteres, nada que ver con el formato del otro) y está
+cargado en las transacciones completadas.
+
+Por eso la fila se llama **"ID de transacción"** y no "ID Coelsa": muestra lo que el campo
+realmente trae. El ID Coelsa no lo expone ninguna ruta —ni el listado, ni el comprobante, ni
+`GET /v1/movimientos/:id`, que devuelve el movimiento con su detalle de transferencia y sus
+impuestos pero ningún dato de la transacción—, así que mostrarlo pide un cambio en ms-psp.
+
+dcp-frontend tiene el mismo campo con la etiqueta "ID Coelsa" en su comprobante PSP
+(`pspReceiptText.js`), así que el renombre le toca también.
 
 Lo que no está, y es de DCAC: el logo del destinatario, y **quién creó y quién autorizó** el
 pago, que llegan como `creacionPorUuid` y `autorizacionPorUuid`. dcp los muestra al pie como

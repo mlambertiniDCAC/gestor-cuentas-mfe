@@ -82,18 +82,18 @@ describe("DetalleMovimiento", () => {
     expect(screen.getByText("N° de movimiento")).toBeTruthy();
   });
 
-  it("muestra el ID Coelsa y el número de operación del comprobante", () => {
+  it("muestra el ID de transacción y el número de operación del comprobante", () => {
     renderCon(movimiento(), {
-      comprobante: { idCoelsa: "1-2-3-4", numeroOperacion: "202" },
+      comprobante: { idTransaccion: "1-2-3-4", numeroOperacion: "202" },
     });
-    expect(screen.getByText("ID Coelsa")).toBeTruthy();
+    expect(screen.getByText("ID de transacción")).toBeTruthy();
     expect(screen.getByText("1-2-3-4")).toBeTruthy();
     expect(screen.getByText("N° de operación")).toBeTruthy();
   });
 
   it("sin comprobante no deja las filas de los identificadores vacías", () => {
     renderCon(movimiento());
-    expect(screen.queryByText("ID Coelsa")).toBeNull();
+    expect(screen.queryByText("ID de transacción")).toBeNull();
     expect(screen.queryByText("N° de operación")).toBeNull();
   });
 
