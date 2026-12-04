@@ -68,38 +68,61 @@ primera y la última de cada día. La grilla es de dos columnas —el saldo con 
 que la actividad— y abajo del corte de desktop se apilan, que es donde esta app se separa de
 dcp: allá el contenido tiene ancho mínimo y scrollea en horizontal.
 
-La fecha del grupo se escribe como en el `ListGroup` de ellos: día y mes, y el año solamente
-cuando no es el actual. Los movimientos se agrupan por **días consecutivos**, así la fecha
-aparece una vez y debajo van las filas de ese día.
+### De dónde salen los movimientos
+
+De `GET /v1/movimientos/actividad/listados`, no del listado que alimenta la pantalla de Pagos.
+Son dos endpoints distintos a propósito: el de Pagos devuelve el movimiento crudo —`tipo`,
+`monto`, `estado`, `transferenciaDetalle`— y el de actividad devuelve la fila ya pensada para
+mostrarse, con el monto formateado, el método de pago escrito, el día en castellano y un
+cursor para seguir leyendo.
+
+El contrato completo de la ruta está en `dcac-context/features/pagos/contrato-listado-cursor-psp.md`.
+
+La página son 20 filas. Cuando la respuesta trae `next_cursor`, la card deja un centinela al
+final de su scroll y un `IntersectionObserver` pide la página siguiente cuando aparece. Las
+filas nuevas se acumulan abajo; el cursor viaja tal cual, no se arma ni se interpreta.
+
+**Una página que falla corta el cursor.** Si la segunda página se cae, la card se queda con lo
+que ya tiene y deja de pedir: sin eso, el centinela sigue visible y el observador vuelve a
+pedir la misma página rota para siempre. El error de la _primera_ página sí se muestra, salvo
+que ya haya filas en pantalla: lo cargado no se borra para poner un cartel.
+
+Cambiar de cuenta en el selector limpia las filas de la anterior. Una respuesta que llega tarde,
+de una cuenta que ya no es la que se está mirando, se descarta.
 
 ### La fila no tiene logo, tiene una inicial
 
 dcp muestra el logo de la entidad, de 40×40 y con su color de fondo. Nosotros no podemos: el
 logo, el color, el **nombre** del destinatario y el banco los completa el gateway de DCAC, y
-por PSP no llegan (sección 5 del contrato del listado por cursor). Acá no hay DCAC del otro
-lado a quien preguntarle, así que la fila abre con la inicial del alias en un círculo
-—verde si es un ingreso, celeste si es un pago—, que es el mismo recurso que ya usa el
-resumen del modal de pago. El título es el alias o el CVU; si no hay ninguno, "Movimiento".
+por PSP no llegan (sección 5 del contrato). Acá no hay DCAC del otro lado a quien preguntarle,
+así que la fila abre con la inicial del alias en un círculo —verde si es un ingreso, celeste si
+es un pago—, que es el mismo recurso que ya usa el resumen del modal de pago. El título es el
+alias o el CVU; si no hay ninguno, "Movimiento".
 
 Cuando el destino **no tiene letras** —un CVU, veintidós dígitos— no hay inicial que valga:
-un "0" en el círculo no dice nada. Esas filas muestran la flecha de entrada o de salida, que
-es lo que la fila mostraba antes en todos los casos.
+un "0" en el círculo no dice nada. Esas filas muestran la flecha de entrada o de salida.
 
-### El subtítulo es el concepto, no el tipo
+### El subtítulo y el estado
 
-Abajo del nombre va **lo que la persona escribió en "Concepto"** al crear el pago. Cuando el
-movimiento no tiene concepto —los ingresos, por ejemplo— cae a "Ingreso" o "Transferencia".
+Abajo del nombre va lo que la persona escribió en "Concepto" al crear el pago; cuando el
+movimiento no tiene concepto, el método de pago corto ("Transf. Cuenta Terceros").
 
-Lo que dcp muestra ahí es el método de pago ("Transf. Cuenta Terceros"), y es mejor, pero
-`GET /v1/movimientos` no lo trae: el único texto que da es el concepto. El método de pago, el
-estado y el cursor para paginar los devuelve `GET /v1/movimientos/actividad/listados`, que ya
-existe en el gateway y todavía no consumimos.
+Debajo, el estado, pero **solo cuando no salió bien**: un cartelito en "Pendiente de
+autorización", "En proceso" o "Cancelado", y nada en lo completado. Un badge en todas las filas
+no informa, decora. Lo cancelado y lo rechazado además van con el monto tachado y en gris.
+
+El estado sale de dos campos y **la transacción bancaria le gana al movimiento**, que es la
+precedencia que aplica ms-psp. El ítem trae además `estadoActividad`, ya traducido, pero viene
+`null` justo cuando el movimiento tiene transacción bancaria, así que no se usa. Los textos y
+los colores salen de `STATUS_LABEL` y `STATUS_TONE`, los mismos que la pantalla de Pagos: un solo
+vocabulario de estados para toda la app.
 
 ### Cargando y vacío
 
-Mientras llega el listado se dibujan **cinco filas de esqueleto** con la forma de la fila real
-(círculo, dos líneas de texto, monto), no un cartel que diga "buscando". La lista de esqueleto
-va `aria-hidden`: no es contenido, es la silueta de lo que viene.
+Mientras llega la primera página se dibujan **cinco filas de esqueleto** con la forma de la fila
+real (círculo, dos líneas de texto, monto), no un cartel que diga "buscando". La lista de
+esqueleto va `aria-hidden`: no es contenido, es la silueta de lo que viene. Paginando, el
+spinner va al pie de la lista y las filas se quedan donde están.
 
 Sin movimientos, la card muestra el ícono de movimientos en gris con dos líneas: que todavía
 no hay nada y qué va a aparecer ahí. No dice "en los últimos 30 días" como dcp, porque este

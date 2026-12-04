@@ -12,6 +12,7 @@ import {
   fetchMotivos,
   fetchMovements,
 } from "../../store/paymentsActions";
+import { fetchActividad } from "src/features/account/store/actividadActions";
 import { fetchMyAccounts } from "src/features/account/store/accountActions";
 import { esProgramado } from "../../lib/paymentSchema";
 import { RESULT_KIND } from "../../lib/constants";
@@ -51,6 +52,7 @@ const PaymentModal = ({ open, onClose, account }) => {
     if (created) {
       dispatch(fetchMyAccounts());
       dispatch(fetchMovements(account.id));
+      dispatch(fetchActividad({ cuentaCvuId: account.id }));
     }
     reset();
     onClose();

@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import PropTypes from "prop-types";
 import styled, { useTheme } from "styled-components";
 import {
@@ -5,7 +6,9 @@ import {
   LongArrowUpSVG,
   MovimientosSVG,
 } from "src/assets/SVGLibrarie";
+import { InfoMessage } from "src/components/common/InfoMessage";
 import Skeleton from "src/components/common/Skeleton";
+import { Spinner } from "src/components/common/Spinner";
 import PriceWithCents from "src/components/PriceWithCents";
 import { agruparPorDia } from "../lib/actividad";
 
@@ -54,6 +57,12 @@ const Grupos = styled.div`
   gap: 10px;
   width: 100%;
   min-width: 0;
+  max-height: 480px;
+  overflow-y: auto;
+
+  &::-webkit-scrollbar {
+    width: 0;
+  }
 `;
 
 const Dia = styled.div`
@@ -103,6 +112,7 @@ const Fila = styled.li`
 
 const Izquierda = styled.div`
   display: flex;
+  flex: 1 1 auto;
   align-items: center;
   gap: 16px;
   min-width: 0;
@@ -127,12 +137,15 @@ const Avatar = styled.span`
 
 const Texto = styled.div`
   display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
-  gap: 1px;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
 `;
 
 const Contraparte = styled.span`
+  max-width: 100%;
   overflow: hidden;
   color: ${({ theme }) => theme.colors.neutral[700]};
   font-size: 12px;
@@ -142,6 +155,7 @@ const Contraparte = styled.span`
 `;
 
 const Concepto = styled.span`
+  max-width: 100%;
   overflow: hidden;
   color: ${({ theme }) => theme.colors.neutral[500]};
   font-size: 12px;
@@ -149,12 +163,42 @@ const Concepto = styled.span`
   white-space: nowrap;
 `;
 
+const TONOS = {
+  danger: ["red", 50, 700],
+  warning: ["yellow", 50, 700],
+  info: ["lightBlue", 50, 700],
+  neutral: ["neutral", 100, 600],
+};
+
+const Estado = styled.span`
+  max-width: 100%;
+  overflow: hidden;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background-color: ${({ theme, $tono }) => {
+    const [color, fondo] = TONOS[$tono] ?? TONOS.neutral;
+    return theme.colors[color][fondo];
+  }};
+  color: ${({ theme, $tono }) => {
+    const [color, , letra] = TONOS[$tono] ?? TONOS.neutral;
+    return theme.colors[color][letra];
+  }};
+  font-size: 10px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+`;
+
 const Monto = styled.span`
   flex-shrink: 0;
-  color: ${({ theme, $credito }) =>
-    $credito ? theme.colors.green[600] : theme.colors.neutral[700]};
+  color: ${({ theme, $credito, $sinEfecto }) => {
+    if ($sinEfecto) return theme.colors.neutral[400];
+    return $credito ? theme.colors.green[600] : theme.colors.neutral[700];
+  }};
   font-size: 14px;
   font-weight: 700;
+  text-decoration: ${({ $sinEfecto }) =>
+    $sinEfecto ? "line-through" : "none"};
   white-space: nowrap;
 `;
 
@@ -190,9 +234,23 @@ const TextoCargando = styled.div`
   gap: 6px;
 `;
 
-export const TOPE = 5;
+const Centinela = styled.div`
+  flex-shrink: 0;
+  width: 100%;
+  height: 1px;
+`;
+
+const Paginando = styled.div`
+  display: flex;
+  justify-content: center;
+  padding: 12px 0;
+`;
 
 export const FILAS_CARGANDO = 5;
+
+const MARGEN_CENTINELA_PX = 120;
+
+const ESTADO_SIN_BADGE = "success";
 
 const partes = (monto) => (monto ?? "").split(",");
 
@@ -200,10 +258,48 @@ const tieneLetras = (texto) => /\p{L}/u.test(texto ?? "");
 
 const inicial = (texto) => texto.trim().slice(0, 1);
 
-const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
-  const ultimos = movimientos.slice(0, TOPE);
-  const dias = agruparPorDia(ultimos);
+const MiActividad = ({
+  movimientos,
+  onVerTodo,
+  cargando = false,
+  paginando = false,
+  hayMas = false,
+  onPaginar,
+  error = null,
+}) => {
   const theme = useTheme();
+  const contenedorRef = useRef(null);
+  const centinelaRef = useRef(null);
+  const pidiendoRef = useRef(false);
+  const onPaginarRef = useRef(onPaginar);
+
+  useEffect(() => {
+    onPaginarRef.current = onPaginar;
+  }, [onPaginar]);
+
+  useEffect(() => {
+    if (!paginando) pidiendoRef.current = false;
+  }, [paginando]);
+
+  useEffect(() => {
+    const raiz = contenedorRef.current;
+    const centinela = centinelaRef.current;
+    if (!raiz || !centinela || !hayMas) return undefined;
+
+    const observador = new IntersectionObserver(
+      ([entrada]) => {
+        if (!entrada?.isIntersecting || pidiendoRef.current) return;
+        pidiendoRef.current = true;
+        onPaginarRef.current?.();
+      },
+      { root: raiz, rootMargin: `0px 0px ${MARGEN_CENTINELA_PX}px 0px` }
+    );
+
+    observador.observe(centinela);
+    return () => observador.disconnect();
+  }, [hayMas, movimientos.length]);
+
+  const dias = agruparPorDia(movimientos);
 
   return (
     <Bloque>
@@ -231,7 +327,9 @@ const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
             </Fila>
           ))}
         </Lista>
-      ) : ultimos.length === 0 ? (
+      ) : error && movimientos.length === 0 ? (
+        <InfoMessage variant="danger" message={error} />
+      ) : movimientos.length === 0 ? (
         <Vacio>
           <MovimientosSVG
             width="28"
@@ -244,7 +342,7 @@ const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
           </VacioMensaje>
         </Vacio>
       ) : (
-        <Grupos>
+        <Grupos ref={contenedorRef}>
           {dias.map(({ clave, titulo, items }) => (
             <Dia key={clave}>
               <Fecha>{titulo}</Fecha>
@@ -254,9 +352,6 @@ const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
                   const Flecha = movimiento.esCredito
                     ? LongArrowDownSVG
                     : LongArrowUpSVG;
-                  const concepto =
-                    movimiento.detalle ||
-                    (movimiento.esCredito ? "Ingreso" : "Transferencia");
                   const [entero, centavos] = partes(movimiento.montoFormateado);
                   return (
                     <Fila key={movimiento.id}>
@@ -273,10 +368,21 @@ const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
                         </Avatar>
                         <Texto>
                           <Contraparte>{nombre}</Contraparte>
-                          <Concepto>{concepto}</Concepto>
+                          {movimiento.concepto && (
+                            <Concepto>{movimiento.concepto}</Concepto>
+                          )}
+                          {movimiento.estado &&
+                            movimiento.tono !== ESTADO_SIN_BADGE && (
+                              <Estado $tono={movimiento.tono}>
+                                {movimiento.estado}
+                              </Estado>
+                            )}
                         </Texto>
                       </Izquierda>
-                      <Monto $credito={movimiento.esCredito}>
+                      <Monto
+                        $credito={movimiento.esCredito}
+                        $sinEfecto={movimiento.sinEfecto}
+                      >
                         <PriceWithCents price={entero} cents={centavos} />
                       </Monto>
                     </Fila>
@@ -285,6 +391,12 @@ const MiActividad = ({ movimientos, onVerTodo, cargando = false }) => {
               </Lista>
             </Dia>
           ))}
+          {hayMas && <Centinela ref={centinelaRef} />}
+          {paginando && (
+            <Paginando>
+              <Spinner size={28} />
+            </Paginando>
+          )}
         </Grupos>
       )}
     </Bloque>
@@ -295,6 +407,10 @@ MiActividad.propTypes = {
   movimientos: PropTypes.array.isRequired,
   onVerTodo: PropTypes.func.isRequired,
   cargando: PropTypes.bool,
+  paginando: PropTypes.bool,
+  hayMas: PropTypes.bool,
+  onPaginar: PropTypes.func,
+  error: PropTypes.string,
 };
 
 export default MiActividad;

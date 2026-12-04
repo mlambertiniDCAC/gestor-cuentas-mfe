@@ -1,0 +1,26 @@
+import { STATUS_LABEL, STATUS_TONE } from "src/features/payments/lib/constants";
+
+const TIPO_INGRESO = "ingreso";
+
+const ESTADOS_SIN_EFECTO = ["RECHAZADO", "CANCELADO", "FALLIDO", "FAILED"];
+
+export const estadoCrudo = (raw) =>
+  raw.estadoTransaccion ?? raw.estadoMovimiento ?? null;
+
+export const adaptActividad = (raw) => {
+  const crudo = estadoCrudo(raw);
+  return {
+    id: String(raw.id),
+    cursor: raw.cursor ?? null,
+    dia: raw.fechaRaw ?? "",
+    diaTexto: raw.fecha ?? "",
+    contraparte: raw.cuentaDestinoAlias || raw.cuentaDestinoCvu || "",
+    concepto:
+      raw.detalle || raw.metodoPagoTextCorto || raw.metodoPagoText || "",
+    montoFormateado: raw.montoFormateado ?? "",
+    esCredito: raw.type === TIPO_INGRESO,
+    estado: STATUS_LABEL[crudo] ?? null,
+    tono: STATUS_TONE[crudo] ?? null,
+    sinEfecto: ESTADOS_SIN_EFECTO.includes(crudo),
+  };
+};
