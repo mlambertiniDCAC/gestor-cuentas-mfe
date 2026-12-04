@@ -252,7 +252,8 @@ const MARGEN_CENTINELA_PX = 120;
 
 const ESTADO_SIN_BADGE = "success";
 
-const partes = (monto) => (monto ?? "").split(",");
+const partes = (monto, credito) =>
+  `${credito ? "+ " : ""}${monto ?? ""}`.split(",");
 
 const tieneLetras = (texto) => /\p{L}/u.test(texto ?? "");
 
@@ -348,11 +349,16 @@ const MiActividad = ({
               <Fecha>{titulo}</Fecha>
               <Lista>
                 {items.map((movimiento) => {
-                  const nombre = movimiento.contraparte || "Movimiento";
+                  const nombre =
+                    movimiento.contraparte ||
+                    (movimiento.esCredito ? "Ingreso" : "Movimiento");
                   const Flecha = movimiento.esCredito
                     ? LongArrowDownSVG
                     : LongArrowUpSVG;
-                  const [entero, centavos] = partes(movimiento.montoFormateado);
+                  const [entero, centavos] = partes(
+                    movimiento.montoFormateado,
+                    movimiento.esCredito
+                  );
                   return (
                     <Fila key={movimiento.id}>
                       <Izquierda>

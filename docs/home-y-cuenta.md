@@ -102,10 +102,20 @@ alias o el CVU; si no hay ninguno, "Movimiento".
 Cuando el destino **no tiene letras** —un CVU, veintidós dígitos— no hay inicial que valga:
 un "0" en el círculo no dice nada. Esas filas muestran la flecha de entrada o de salida.
 
+**Los ingresos no tienen contraparte**: el ítem llega sin alias, sin CVU y sin método de pago,
+porque de quién vino la plata es un dato de DCAC. Esas filas se titulan "Ingreso" en vez de
+"Movimiento", que no decía nada.
+
+El `montoFormateado` llega **sin signo** ("$ 10,00"): la dirección la dan el color y la flecha.
+A los ingresos la card les antepone un "+", como hace la fila de dcp; los pagos van sin signo.
+
 ### El subtítulo y el estado
 
-Abajo del nombre va lo que la persona escribió en "Concepto" al crear el pago; cuando el
-movimiento no tiene concepto, el método de pago corto ("Transf. Cuenta Terceros").
+Abajo del nombre va lo que la persona escribió en "Concepto" al crear el pago, que viaja como
+`conceptoRef` —no como `detalle`, que es otro campo del DTO, ver `los-endpoints-de-pago.md`—.
+Se miran los dos, `conceptoRef` primero, y si no hay ninguno queda el método de pago corto
+("Transf. Cuenta Terceros"). Contra stage los dos vienen `null` en todos los movimientos, así
+que hoy lo que se ve es siempre el método de pago.
 
 Debajo, el estado, pero **solo cuando no salió bien**: un cartelito en "Pendiente de
 autorización", "En proceso" o "Cancelado", y nada en lo completado. Un badge en todas las filas

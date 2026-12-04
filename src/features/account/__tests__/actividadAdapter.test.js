@@ -9,7 +9,8 @@ const crudo = (extra = {}) => ({
   fechaRaw: "2026-01-15",
   monto: 1000,
   montoFormateado: "$ 1.000,00",
-  detalle: "",
+  detalle: null,
+  conceptoRef: null,
   metodoPagoText: "Transferencia Cuenta Terceros",
   metodoPagoTextCorto: "Transf. Cuenta Terceros",
   estadoMovimiento: "REALIZADO",
@@ -29,6 +30,13 @@ describe("adaptActividad", () => {
   });
 
   it("el concepto escrito gana, y sin concepto queda el método de pago", () => {
+    expect(adaptActividad(crudo({ conceptoRef: "Flete" })).concepto).toBe(
+      "Flete"
+    );
+    expect(
+      adaptActividad(crudo({ conceptoRef: "Flete", detalle: "otra cosa" }))
+        .concepto
+    ).toBe("Flete");
     expect(adaptActividad(crudo({ detalle: "Flete" })).concepto).toBe("Flete");
     expect(adaptActividad(crudo()).concepto).toBe("Transf. Cuenta Terceros");
     expect(adaptActividad(crudo({ metodoPagoTextCorto: null })).concepto).toBe(

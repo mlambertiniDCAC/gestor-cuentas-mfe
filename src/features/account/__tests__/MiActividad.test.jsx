@@ -66,6 +66,23 @@ describe("MiActividad", () => {
     expect(screen.getByText("Movimiento")).toBeTruthy();
   });
 
+  it("un ingreso sin contraparte se llama ingreso", () => {
+    renderCon([movimiento(1, { contraparte: "", esCredito: true })]);
+    expect(screen.getByText("Ingreso")).toBeTruthy();
+  });
+
+  it("el monto de un ingreso lleva el más adelante", () => {
+    renderCon([
+      movimiento(1, { esCredito: true, montoFormateado: "$ 5.000,00" }),
+    ]);
+    expect(screen.getByText("+ $ 5.000")).toBeTruthy();
+  });
+
+  it("el monto de un pago va sin signo, como lo manda el back", () => {
+    renderCon([movimiento(1, { montoFormateado: "$ 5.000,00" })]);
+    expect(screen.getByText("$ 5.000")).toBeTruthy();
+  });
+
   it("muestra el estado de lo que todavía no cerró", () => {
     renderCon([
       movimiento(1, { estado: "Pendiente de autorización", tono: "warning" }),

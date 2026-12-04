@@ -16,7 +16,11 @@ export const adaptActividad = (raw) => {
     diaTexto: raw.fecha ?? "",
     contraparte: raw.cuentaDestinoAlias || raw.cuentaDestinoCvu || "",
     concepto:
-      raw.detalle || raw.metodoPagoTextCorto || raw.metodoPagoText || "",
+      raw.conceptoRef ||
+      raw.detalle ||
+      raw.metodoPagoTextCorto ||
+      raw.metodoPagoText ||
+      "",
     montoFormateado: raw.montoFormateado ?? "",
     esCredito: raw.type === TIPO_INGRESO,
     estado: STATUS_LABEL[crudo] ?? null,
