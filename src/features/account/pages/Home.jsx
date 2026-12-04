@@ -12,8 +12,7 @@ import WalletCard from "../components/WalletCard";
 import ActivateCvuCard from "../components/ActivateCvuCard";
 import AccountDetailsFlow from "../components/AccountDetailsFlow";
 import PaymentModal from "src/features/payments/components/PaymentModal/PaymentModal";
-import { fetchMovements } from "src/features/payments/store/paymentsActions";
-import { selectSplitMovements } from "src/features/payments/store/paymentsSlice";
+import { fetchActividad } from "../store/actividadActions";
 import MiActividad from "../components/MiActividad";
 
 const Column = styled.div`
@@ -22,12 +21,6 @@ const Column = styled.div`
   gap: 16px;
 `;
 
-/**
- * Dos columnas como la Home de dcp-frontend: el saldo a la izquierda con el
- * doble de ancho y la actividad a la derecha. Abajo del corte se apilan, que
- * es donde esta app se separa de ellos: allá el contenido tiene ancho mínimo
- * y scrollea en horizontal.
- */
 const Grilla = styled.div`
   display: grid;
   grid-template-columns: 2fr 1fr;
@@ -53,8 +46,7 @@ const Home = () => {
     (state) => state.account
   );
   const account = useSelector(selectSelectedAccount);
-  const { history } = useSelector(selectSplitMovements);
-  const movimientosStatus = useSelector((state) => state.payments.status);
+  const actividad = useSelector((state) => state.actividad);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [payOpen, setPayOpen] = useState(false);
 
@@ -63,7 +55,7 @@ const Home = () => {
   }, [dispatch]);
 
   useEffect(() => {
-    if (account?.id) dispatch(fetchMovements(account.id));
+    if (account?.id) dispatch(fetchActividad({ cuentaCvuId: account.id }));
   }, [dispatch, account?.id]);
 
   if (status === "idle" || (status === "loading" && !items.length)) {
@@ -107,10 +99,22 @@ const Home = () => {
         </Columna>
         <Columna>
           <MiActividad
-            movimientos={history}
+            movimientos={actividad.items}
             cargando={
-              movimientosStatus === "idle" || movimientosStatus === "loading"
+              actividad.status === "idle" || actividad.status === "loading"
             }
+            paginando={actividad.paginando}
+            hayMas={Boolean(actividad.proximoCursor)}
+            onPaginar={() =>
+              dispatch(
+                fetchActividad({
+                  cuentaCvuId: account.id,
+                  after: actividad.proximoCursor,
+                })
+              )
+            }
+            error={actividad.error}
+            onAbrir={(movimiento) => navigate(`/movimientos/${movimiento.id}`)}
             onVerTodo={() => navigate("/pagos")}
           />
         </Columna>
