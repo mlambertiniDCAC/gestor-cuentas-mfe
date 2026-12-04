@@ -126,7 +126,11 @@ const Etiqueta = styled.dt`
 `;
 
 const Valor = styled.dd`
+  display: flex;
   flex: 1 1 auto;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
   min-width: 0;
   margin: 0;
   overflow-wrap: anywhere;
@@ -137,22 +141,32 @@ const Valor = styled.dd`
   text-align: right;
 `;
 
+const Nota = styled.span`
+  color: ${({ theme }) => theme.colors.neutral[500]};
+  font-size: 11px;
+  font-weight: 400;
+`;
+
 const partes = (monto, credito) =>
   `${credito ? "+ " : ""}${monto ?? ""}`.split(",");
 
 const tieneLetras = (texto) => /\p{L}/u.test(texto ?? "");
 
-const FilaDato = ({ etiqueta, valor, fuerte = false }) =>
+const FilaDato = ({ etiqueta, valor, nota, fuerte = false }) =>
   valor ? (
     <Fila>
       <Etiqueta>{etiqueta}</Etiqueta>
-      <Valor $fuerte={fuerte}>{valor}</Valor>
+      <Valor $fuerte={fuerte}>
+        <span>{valor}</span>
+        {nota && <Nota>{nota}</Nota>}
+      </Valor>
     </Fila>
   ) : null;
 
 FilaDato.propTypes = {
   etiqueta: PropTypes.string.isRequired,
   valor: PropTypes.string,
+  nota: PropTypes.string,
   fuerte: PropTypes.bool,
 };
 
@@ -171,6 +185,10 @@ const DetalleMovimiento = ({
     movimiento.esCredito
   );
   const { desglose } = movimiento;
+  const parte = movimiento.esCredito
+    ? comprobante?.remitente
+    : comprobante?.destinatario;
+  const etiquetaParte = movimiento.esCredito ? "Remitente" : "Destinatario";
   const hayDesglose = Boolean(
     desglose?.transferido || desglose?.impuestos || desglose?.total
   );
@@ -209,7 +227,12 @@ const DetalleMovimiento = ({
         </Resumen>
 
         <Grupo>
-          <FilaDato etiqueta="Destinatario" valor={movimiento.contraparte} />
+          <FilaDato
+            etiqueta={etiquetaParte}
+            valor={parte?.nombre || movimiento.contraparte}
+            nota={parte?.nombre ? movimiento.contraparte : undefined}
+          />
+          <FilaDato etiqueta="Banco" valor={parte?.banco} />
           <FilaDato etiqueta="N° de movimiento" valor={`#${movimiento.id}`} />
           <FilaDato
             etiqueta="N° de operación"
@@ -249,6 +272,8 @@ DetalleMovimiento.propTypes = {
   comprobante: PropTypes.shape({
     idCoelsa: PropTypes.string,
     numeroOperacion: PropTypes.string,
+    remitente: PropTypes.object,
+    destinatario: PropTypes.object,
   }),
   onVolver: PropTypes.func.isRequired,
   textoVolver: PropTypes.string,

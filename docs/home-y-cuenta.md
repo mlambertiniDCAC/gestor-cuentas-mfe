@@ -179,9 +179,15 @@ en `null`, y no tiene comprobante.
 Las filas aparecen cuando llega la respuesta; no hay esqueleto para dos renglones. Si el
 pedido falla, no se muestran y el resto del detalle queda igual.
 
-**El comprobante trae más de lo que hoy se muestra**: el nombre, el CUIT, el CVU y la
-plataforma del remitente y del destinatario. O sea que el nombre real de la contraparte —lo
-que el listado no da— sí está disponible para un movimiento ejecutado.
+**El comprobante también trae el nombre real de la contraparte**, que el listado no da. Así que
+en un movimiento ejecutado la fila del destinatario muestra el nombre con el alias debajo, en
+chico, y se suma una fila con el banco. Mientras el comprobante no llegó —o si el movimiento no
+está ejecutado— la fila sigue mostrando el alias solo, como antes.
+
+En un ingreso la contraparte es el **remitente**, no el destinatario: la fila cambia de etiqueta
+y lee la otra punta del comprobante.
+
+Del comprobante quedan sin usar el CUIT y el CVU de las dos puntas.
 
 Lo que no está, y es de DCAC: el logo del destinatario, y **quién creó y quién autorizó** el
 pago, que llegan como `creacionPorUuid` y `autorizacionPorUuid`. dcp los muestra al pie como

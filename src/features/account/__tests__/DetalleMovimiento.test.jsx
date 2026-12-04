@@ -97,6 +97,35 @@ describe("DetalleMovimiento", () => {
     expect(screen.queryByText("N° de operación")).toBeNull();
   });
 
+  it("el nombre del comprobante le gana al alias, que queda debajo", () => {
+    renderCon(movimiento(), {
+      comprobante: {
+        destinatario: { nombre: "GNC Sociedad", banco: "BANCO INDUSTRIAL" },
+      },
+    });
+    expect(screen.getByText("GNC Sociedad")).toBeTruthy();
+    expect(screen.getByText("qa.test.psp")).toBeTruthy();
+    expect(screen.getByText("BANCO INDUSTRIAL")).toBeTruthy();
+  });
+
+  it("sin comprobante el destinatario sigue siendo el alias", () => {
+    renderCon(movimiento());
+    expect(screen.getByText("qa.test.psp")).toBeTruthy();
+    expect(screen.queryByText("Banco")).toBeNull();
+  });
+
+  it("en un ingreso la contraparte es el remitente", () => {
+    renderCon(movimiento({ esCredito: true, contraparte: "" }), {
+      comprobante: {
+        remitente: { nombre: "Rojos", banco: "Plataforma (PSP)" },
+        destinatario: { nombre: "GNC Sociedad", banco: "BANCO INDUSTRIAL" },
+      },
+    });
+    expect(screen.getByText("Remitente")).toBeTruthy();
+    expect(screen.getByText("Rojos")).toBeTruthy();
+    expect(screen.queryByText("GNC Sociedad")).toBeNull();
+  });
+
   it("vuelve al listado", () => {
     const onVolver = renderCon(movimiento());
     fireEvent.click(screen.getByRole("button", { name: /Volver/ }));

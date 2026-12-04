@@ -8,6 +8,11 @@ import {
 import { unwrap } from "src/lib/apiResponse";
 import { adaptActividad } from "../lib/actividadAdapter";
 
+const adaptParte = (parte) => ({
+  nombre: parte?.nombre ?? "",
+  banco: parte?.plataforma ?? "",
+});
+
 export const RUTA_ACTIVIDAD = "/v1/movimientos/actividad/listados";
 
 export const PAGINA = 20;
@@ -53,6 +58,8 @@ export const fetchComprobante = createAsyncThunk(
           comprobante.numeroOperacion === undefined
             ? ""
             : String(comprobante.numeroOperacion),
+        remitente: adaptParte(comprobante.remitente),
+        destinatario: adaptParte(comprobante.destinatario),
       };
     } catch (error) {
       return rejectWithValue(getApiErrorMessage(error));
