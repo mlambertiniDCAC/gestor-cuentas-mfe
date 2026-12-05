@@ -107,7 +107,7 @@ describe("LoginPage", () => {
     expect(await screen.findByText("credenciales inválidas")).toBeTruthy();
   });
 
-  it("ofrece reenviar el link cuando el login dice que falta la contraseña", async () => {
+  it("cuando falta la contraseña manda a contactarnos, sin ofrecer reenvío", async () => {
     post.mockRejectedValueOnce({
       response: {
         status: 403,
@@ -128,24 +128,18 @@ describe("LoginPage", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "Ingresar" }));
 
-    const boton = await screen.findByRole("button", {
-      name: "Reenviarme el link",
-    });
+    expect(
+      await screen.findByText(/escribinos a De Campo A Campo/i)
+    ).toBeTruthy();
     await waitFor(() =>
       expect(store.getState().auth.contrasenaPendiente).toBe(true)
     );
-
-    post.mockResolvedValueOnce({ data: {} });
-    fireEvent.click(boton);
-
     expect(
-      await screen.findByText(
-        "Si ese mail tiene una cuenta pendiente, te llega un link nuevo en unos minutos."
-      )
-    ).toBeTruthy();
-    expect(post).toHaveBeenLastCalledWith(
+      screen.queryByRole("button", { name: "Reenviarme el link" })
+    ).toBeNull();
+    expect(post).not.toHaveBeenCalledWith(
       "/v1/auth/setear-contrasena/reenviar",
-      { mail: "ana@b.com" }
+      expect.anything()
     );
   });
 });

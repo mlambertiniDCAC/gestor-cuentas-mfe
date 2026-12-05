@@ -62,16 +62,6 @@ export const setearContrasena = createAsyncThunk(
   }
 );
 
-export const reenviarLinkDeContrasena = createAsyncThunk(
-  "auth/reenviarLinkDeContrasena",
-  async (mail) => {
-    await axiosInstance
-      .post("/v1/auth/setear-contrasena/reenviar", { mail })
-      .catch(() => null);
-    return true;
-  }
-);
-
 export const logout = createAsyncThunk("auth/logout", async () => {
   await axiosInstance.post("/v1/auth/logout").catch(() => null);
 });
@@ -88,7 +78,6 @@ const initialState = {
   linkError: null,
   setearStatus: "idle",
   setearError: null,
-  reenvioEnviado: false,
   tokenDeContrasena: null,
 };
 
@@ -111,7 +100,6 @@ const authSlice = createSlice({
         state.error = null;
         state.needsOnboarding = false;
         state.contrasenaPendiente = false;
-        state.reenvioEnviado = false;
       })
       .addCase(login.fulfilled, (state, action) => {
         const { token } = action.payload;
@@ -165,9 +153,6 @@ const authSlice = createSlice({
           state.linkStatus = "invalido";
           state.linkError = action.payload?.message ?? null;
         }
-      })
-      .addCase(reenviarLinkDeContrasena.fulfilled, (state) => {
-        state.reenvioEnviado = true;
       })
       .addCase(logout.fulfilled, (state) => {
         authStorage.clear();
