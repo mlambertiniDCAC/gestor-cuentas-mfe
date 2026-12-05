@@ -46,11 +46,10 @@ export const verificarLinkDeContrasena = createAsyncThunk(
 
 export const setearContrasena = createAsyncThunk(
   "auth/setearContrasena",
-  async ({ token, mail, password }, { rejectWithValue }) => {
+  async ({ token, password }, { rejectWithValue }) => {
     try {
       const response = await axiosInstance.post("/v1/auth/setear-contrasena", {
         token,
-        mail,
         password,
       });
       return response.data;

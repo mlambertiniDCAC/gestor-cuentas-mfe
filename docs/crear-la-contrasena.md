@@ -40,7 +40,7 @@ porque Testing Library no lo hace sola. Sin el guard del reducer, ese test falla
 | Estado | Qué se ve |
 |---|---|
 | `linkStatus: "loading"` | Skeleton, mientras `GET /v1/auth/setear-contrasena` dice si el link sirve |
-| `linkStatus: "valido"` | El formulario: mail, contraseña nueva y repetir |
+| `linkStatus: "valido"` | El formulario: contraseña nueva y repetir |
 | `linkStatus: "invalido"`, o sin token en la URL | El mensaje y el formulario para pedir otro link |
 
 Un `409` o un `410` al enviar el formulario también mandan a `invalido`: el link murió mientras
@@ -49,9 +49,18 @@ contra un token muerto.
 
 ## El formulario
 
-Tres campos, no los del cambio de contraseña: en un **primer** seteo no hay contraseña actual que
-pedir. Mail, contraseña nueva y repetir, validados con Yup antes de salir —mínimo 8 caracteres y
-que coincidan—. La política real la aplica Keycloak y vuelve como `400`.
+Dos campos, no los del cambio de contraseña: en un **primer** seteo no hay contraseña actual que
+pedir. Contraseña nueva y repetir, validadas con Yup antes de salir —mínimo 8 caracteres y que
+coincidan—. La política real la aplica Keycloak y vuelve como `400`.
+
+**No pide el mail.** La primera versión lo pedía y el gateway lo comparaba contra el del
+registro, como segundo factor contra un link filtrado. Se sacó el 04-12-2026: quien tiene el
+link casi siempre lo sacó de la casilla, así que también sabe la dirección. Y con el link
+entregado por el back-office, por fuera del mail, la persona tenía que adivinar cuál de sus
+direcciones quedó registrada. La identidad sale entera del token: el body es `{ token, password }`.
+
+El formulario para **pedir otro link** sí sigue pidiendo el mail, y ahí corresponde: no hay token
+del que sacar a la persona, el mail es el identificador.
 
 Al salir bien, el token opaco de la sesión se guarda igual que en `login.fulfilled` y la pantalla
 navega a `/`: la persona entra derecho, sin pasar por el login.
