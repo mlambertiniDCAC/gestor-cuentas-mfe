@@ -19,7 +19,6 @@ import {
 } from "src/features/onboarding/components/FormCard";
 import {
   guardarTokenDeContrasena,
-  reenviarLinkDeContrasena,
   setearContrasena,
   verificarLinkDeContrasena,
 } from "./authSlice";
@@ -49,62 +48,17 @@ const tomarTokenDeLaUrl = () => {
   return token ?? "";
 };
 
-const esquemaDelReenvio = Yup.object({
-  mail: Yup.string().email("Mail inválido").required("Ingresá tu mail"),
-});
+const LinkQueNoSirve = ({ mensaje }) => (
+  <>
+    <InfoMessage variant="danger" message={mensaje} />
+    <Typography variant="small">
+      Los links se usan una sola vez y vencen. Escribinos a De Campo A Campo y
+      te mandamos uno nuevo.
+    </Typography>
+  </>
+);
 
-const PedirOtroLink = ({ mensaje }) => {
-  const dispatch = useDispatch();
-  const { reenvioEnviado } = useSelector((state) => state.auth);
-
-  if (reenvioEnviado) {
-    return (
-      <InfoMessage
-        variant="info"
-        message="Si ese mail tiene una cuenta pendiente, te llega un link nuevo en unos minutos."
-      />
-    );
-  }
-
-  return (
-    <>
-      <InfoMessage variant="danger" message={mensaje} />
-      <Typography variant="small">
-        Los links se usan una sola vez y vencen. Dejanos tu mail y te mandamos
-        uno nuevo.
-      </Typography>
-      <Formik
-        initialValues={{ mail: "" }}
-        validationSchema={esquemaDelReenvio}
-        onSubmit={({ mail }) => dispatch(reenviarLinkDeContrasena(mail.trim()))}
-      >
-        {({ values, errors, touched, setFieldValue, handleSubmit }) => (
-          <Formulario onSubmit={handleSubmit} noValidate>
-            <Campos>
-              <InputForm
-                type="text"
-                name="mail"
-                label="Mail"
-                placeholder="tu@mail.com"
-                value={values.mail}
-                enabledBorder
-                onChange={(campo, valor) => setFieldValue(campo, valor)}
-                error={touched.mail ? errors.mail : undefined}
-              />
-            </Campos>
-            <Actions>
-              <Button tone="brand" role="primary" type="submit">
-                Mandame otro link
-              </Button>
-            </Actions>
-          </Formulario>
-        )}
-      </Formik>
-    </>
-  );
-};
-
-PedirOtroLink.propTypes = {
+LinkQueNoSirve.propTypes = {
   mensaje: PropTypes.string.isRequired,
 };
 
@@ -138,9 +92,7 @@ const SetearContrasenaPage = () => {
           Creá tu contraseña
         </Typography>
 
-        {sinLink && (
-          <PedirOtroLink mensaje="Este link está incompleto. Pedí uno nuevo." />
-        )}
+        {sinLink && <LinkQueNoSirve mensaje="Este link está incompleto." />}
 
         {tokenDeContrasena === null && <Skeleton width="100%" height="180px" />}
 
@@ -149,9 +101,7 @@ const SetearContrasenaPage = () => {
         )}
 
         {!sinLink && linkStatus === "invalido" && (
-          <PedirOtroLink
-            mensaje={linkError ?? "Este link ya no sirve. Pedí uno nuevo."}
-          />
+          <LinkQueNoSirve mensaje={linkError ?? "Este link ya no sirve."} />
         )}
 
         {!sinLink && linkStatus === "valido" && (

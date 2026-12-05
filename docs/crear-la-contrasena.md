@@ -41,11 +41,11 @@ porque Testing Library no lo hace sola. Sin el guard del reducer, ese test falla
 |---|---|
 | `linkStatus: "loading"` | Skeleton, mientras `GET /v1/auth/setear-contrasena` dice si el link sirve |
 | `linkStatus: "valido"` | El formulario: contraseña nueva y repetir |
-| `linkStatus: "invalido"`, o sin token en la URL | El mensaje y el formulario para pedir otro link |
+| `linkStatus: "invalido"`, o sin token en la URL | El mensaje de que el link no sirve, y que escriban a De Campo A Campo |
 
 Un `409` o un `410` al enviar el formulario también mandan a `invalido`: el link murió mientras
-la persona escribía, así que lo que corresponde es ofrecerle pedir otro, no dejarla reintentando
-contra un token muerto.
+la persona escribía, así que lo que corresponde es decírselo, no dejarla reintentando contra un
+token muerto.
 
 ## El formulario
 
@@ -59,8 +59,6 @@ link casi siempre lo sacó de la casilla, así que también sabe la dirección. 
 entregado por el back-office, por fuera del mail, la persona tenía que adivinar cuál de sus
 direcciones quedó registrada. La identidad sale entera del token: el body es `{ token, password }`.
 
-El formulario para **pedir otro link** sí sigue pidiendo el mail, y ahí corresponde: no hay token
-del que sacar a la persona, el mail es el identificador.
 
 Al salir bien, el token opaco de la sesión se guarda igual que en `login.fulfilled` y la pantalla
 navega a `/`: la persona entra derecho, sin pasar por el login.
@@ -69,20 +67,24 @@ Sigue las vibes del login: `Wrapper` / `Card` / `Campos` / `Actions` de `FormCar
 `InputForm`, `InfoMessage`, `Marca`. El pedido de un link nuevo tiene **su propio `Formik`**
 aunque sea un solo campo, porque `InputForm` lee el contexto de Formik y suelto tira un warning.
 
-## El reenvío no dice si el mail existe
+## No hay reenvío desde la pantalla
 
-`POST /v1/auth/setear-contrasena/reenviar` contesta `202` siempre. El thunk
-`reenviarLinkDeContrasena` además **se traga cualquier error de red**: si distinguiera, la
-pantalla se volvería un oráculo para averiguar qué mails tienen cuenta PSP. Pase lo que pase se
-muestra el mismo mensaje.
+Hubo un formulario para pedir otro link: la persona dejaba su mail y el front llamaba a
+`POST /v1/auth/setear-contrasena/reenviar`, que contestaba `202` siempre para no delatar qué
+direcciones tienen cuenta. **Se sacó el 04-12-2026**, junto con el endpoint.
 
-## El login ofrece el reenvío
+El `202` a ciegas no decía nada de más, pero la ruta seguía siendo un disparador de mails abierto
+a cualquiera que supiera una dirección. Ahora, cuando el link no sirve, la pantalla dice que
+escriban a De Campo A Campo, y un admin se lo manda desde el back-office.
+
+## El login manda a contactarnos
 
 Con el modo `mail` prendido, un login sin contraseña cargada responde `403`. El front lo
 reconoce por el **`motivo` del envelope**, no por el texto:
 `data.error.motivo === "CONTRASENA_PENDIENTE"`, con el mismo helper que ya usaban los motivos de
-permisos (`isContrasenaPendienteError` en `src/lib/apiError.js`). Ahí `LoginPage` ofrece
-"Reenviarme el link" con el mail que la persona ya tipeó.
+permisos (`isContrasenaPendienteError` en `src/lib/apiError.js`). Ahí `LoginPage` muestra el
+mensaje para que la persona escriba a De Campo A Campo; antes ofrecía un botón de reenvío, que se
+fue con el endpoint.
 
 El `motivo` tiene que ir dentro del envelope `{ error: { code, message, motivo } }`: el
 `toErrorBody` del gateway descarta cualquier campo suelto, así que un `{ codigo }` al lado del

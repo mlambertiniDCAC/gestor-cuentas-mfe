@@ -147,13 +147,11 @@ describe("SetearContrasenaPage", () => {
     renderPage();
 
     expect(await screen.findByText("el link venció o no existe")).toBeTruthy();
-    expect(
-      screen.getByRole("button", { name: "Mandame otro link" })
-    ).toBeTruthy();
+    expect(screen.getByText(/Escribinos a De Campo A Campo/)).toBeTruthy();
     expect(screen.queryByPlaceholderText("Al menos 8 caracteres")).toBeNull();
   });
 
-  it("un link ya usado también manda a pedir otro, no se queda colgado", async () => {
+  it("un link ya usado también manda a contactarnos, no se queda colgado", async () => {
     get.mockResolvedValueOnce({ data: { vigente: true } });
     post.mockRejectedValueOnce({
       response: {
@@ -171,39 +169,30 @@ describe("SetearContrasenaPage", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Mandame otro link" })
+      await screen.findByText(/Escribinos a De Campo A Campo/)
     ).toBeTruthy();
   });
 
-  it("sin token en la URL no consulta nada y ofrece pedir el link", async () => {
+  it("sin token en la URL no consulta nada y manda a contactarnos", async () => {
     conToken(null);
 
     renderPage();
 
     expect(get).not.toHaveBeenCalled();
     expect(
-      await screen.findByRole("button", { name: "Mandame otro link" })
+      await screen.findByText(/Escribinos a De Campo A Campo/)
     ).toBeTruthy();
   });
 
-  it("el reenvío contesta lo mismo siempre: no dice si el mail existe", async () => {
+  it("la pantalla no ofrece pedir el link sola: no hay formulario ni POST", async () => {
     conToken(null);
-    post.mockRejectedValueOnce({ response: { status: 500 } });
 
     renderPage();
-    fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
-      target: { value: "cualquiera@ejemplo.com" },
-    });
-    fireEvent.click(screen.getByRole("button", { name: "Mandame otro link" }));
+    await screen.findByText(/Escribinos a De Campo A Campo/);
 
-    expect(
-      await screen.findByText(
-        "Si ese mail tiene una cuenta pendiente, te llega un link nuevo en unos minutos."
-      )
-    ).toBeTruthy();
-    expect(post).toHaveBeenCalledWith("/v1/auth/setear-contrasena/reenviar", {
-      mail: "cualquiera@ejemplo.com",
-    });
+    expect(screen.queryByPlaceholderText("tu@mail.com")).toBeNull();
+    expect(screen.queryByRole("button", { name: /link/i })).toBeNull();
+    expect(post).not.toHaveBeenCalled();
   });
 
   it("sobrevive al doble montaje de StrictMode, que corre el efecto dos veces", async () => {
