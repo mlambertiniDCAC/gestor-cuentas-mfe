@@ -42,10 +42,7 @@ const renderPage = () => {
   return store;
 };
 
-const completar = ({ mail, password, repetir }) => {
-  fireEvent.change(screen.getByPlaceholderText("tu@mail.com"), {
-    target: { value: mail },
-  });
+const completar = ({ password, repetir }) => {
   fireEvent.change(screen.getByPlaceholderText("Al menos 8 caracteres"), {
     target: { value: password },
   });
@@ -82,7 +79,7 @@ describe("SetearContrasenaPage", () => {
 
     const store = renderPage();
     await screen.findByPlaceholderText("Al menos 8 caracteres");
-    completar({ mail: "ana@ejemplo.com", password: "secreta123" });
+    completar({ password: "secreta123" });
     fireEvent.click(
       screen.getByRole("button", { name: "Crear mi contraseña" })
     );
@@ -92,9 +89,18 @@ describe("SetearContrasenaPage", () => {
     );
     expect(post).toHaveBeenCalledWith("/v1/auth/setear-contrasena", {
       token: "tok-abc",
-      mail: "ana@ejemplo.com",
       password: "secreta123",
     });
+  });
+
+  it("no pide el mail: el token ya dice de quién es el link", async () => {
+    get.mockResolvedValueOnce({ data: { vigente: true } });
+    conToken("tok-abc");
+
+    renderPage();
+    await screen.findByPlaceholderText("Al menos 8 caracteres");
+
+    expect(screen.queryByPlaceholderText("tu@mail.com")).toBeNull();
   });
 
   it("no manda nada si las contraseñas no coinciden", async () => {
@@ -103,11 +109,7 @@ describe("SetearContrasenaPage", () => {
 
     renderPage();
     await screen.findByPlaceholderText("Al menos 8 caracteres");
-    completar({
-      mail: "ana@ejemplo.com",
-      password: "secreta123",
-      repetir: "otra12345",
-    });
+    completar({ password: "secreta123", repetir: "otra12345" });
     fireEvent.click(
       screen.getByRole("button", { name: "Crear mi contraseña" })
     );
@@ -124,38 +126,13 @@ describe("SetearContrasenaPage", () => {
 
     renderPage();
     await screen.findByPlaceholderText("Al menos 8 caracteres");
-    completar({ mail: "ana@ejemplo.com", password: "corta" });
+    completar({ password: "corta" });
     fireEvent.click(
       screen.getByRole("button", { name: "Crear mi contraseña" })
     );
 
     expect(await screen.findByText("Al menos 8 caracteres")).toBeTruthy();
     expect(post).not.toHaveBeenCalled();
-  });
-
-  it("un mail que no coincide deja el formulario en pantalla para corregirlo", async () => {
-    get.mockResolvedValueOnce({ data: { vigente: true } });
-    post.mockRejectedValueOnce({
-      response: {
-        status: 400,
-        data: {
-          error: { message: "el mail no coincide con el de la invitación" },
-        },
-      },
-    });
-    conToken("tok-abc");
-
-    renderPage();
-    await screen.findByPlaceholderText("Al menos 8 caracteres");
-    completar({ mail: "otra@ejemplo.com", password: "secreta123" });
-    fireEvent.click(
-      screen.getByRole("button", { name: "Crear mi contraseña" })
-    );
-
-    expect(
-      await screen.findByText("el mail no coincide con el de la invitación")
-    ).toBeTruthy();
-    expect(screen.getByPlaceholderText("Al menos 8 caracteres")).toBeTruthy();
   });
 
   it("un link vencido saca el formulario y ofrece pedir otro", async () => {
@@ -188,7 +165,7 @@ describe("SetearContrasenaPage", () => {
 
     renderPage();
     await screen.findByPlaceholderText("Al menos 8 caracteres");
-    completar({ mail: "ana@ejemplo.com", password: "secreta123" });
+    completar({ password: "secreta123" });
     fireEvent.click(
       screen.getByRole("button", { name: "Crear mi contraseña" })
     );

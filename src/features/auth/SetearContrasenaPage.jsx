@@ -33,7 +33,6 @@ const Formulario = styled.form`
 export const LARGO_MINIMO = 8;
 
 const validationSchema = Yup.object({
-  mail: Yup.string().email("Mail inválido").required("Ingresá tu mail"),
   password: Yup.string()
     .min(LARGO_MINIMO, `Al menos ${LARGO_MINIMO} caracteres`)
     .required("Elegí una contraseña"),
@@ -162,15 +161,11 @@ const SetearContrasenaPage = () => {
               reuses la de otro servicio.
             </Typography>
             <Formik
-              initialValues={{ mail: "", password: "", repetir: "" }}
+              initialValues={{ password: "", repetir: "" }}
               validationSchema={validationSchema}
-              onSubmit={({ mail, password }) =>
+              onSubmit={({ password }) =>
                 dispatch(
-                  setearContrasena({
-                    token: tokenDeContrasena,
-                    mail: mail.trim(),
-                    password,
-                  })
+                  setearContrasena({ token: tokenDeContrasena, password })
                 )
                   .unwrap()
                   .then(() => navigate("/", { replace: true }))
@@ -180,16 +175,6 @@ const SetearContrasenaPage = () => {
               {({ values, errors, touched, setFieldValue, handleSubmit }) => (
                 <Formulario onSubmit={handleSubmit} noValidate>
                   <Campos>
-                    <InputForm
-                      type="text"
-                      name="mail"
-                      label="Mail"
-                      placeholder="tu@mail.com"
-                      value={values.mail}
-                      enabledBorder
-                      onChange={(campo, valor) => setFieldValue(campo, valor)}
-                      error={touched.mail ? errors.mail : undefined}
-                    />
                     <InputForm
                       type="password"
                       name="password"
