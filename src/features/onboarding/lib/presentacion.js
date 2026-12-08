@@ -17,14 +17,29 @@ export const CAMPOS_DE_REGULACION = Object.values(CAMPO_REGULACION);
 
 export const CAMPOS_EN_CARDS = [CONDICION_LEGAL_CAMPO, TIPO_SOCIETARIO_CAMPO];
 
+/** La ocupación "Otro" abre un texto libre, que es el único campo condicional del paso. */
+export const OCUPACION_CAMPO = "ocupacion";
+export const OCUPACION_OTRO_CAMPO = "ocupacion_otro";
+export const OCUPACION_OTRA = "Otro";
+
+export const pideLaOtraOcupacion = (valores = {}) =>
+  valores[OCUPACION_CAMPO] === OCUPACION_OTRA;
+
 const sinValor = (valor) =>
   valor === undefined || valor === null || valor === "";
 
+/**
+ * Las regulaciones quedan afuera porque tienen su propia pregunta, y la
+ * ocupación libre solo es obligatoria mientras "Otro" esté elegido: si no, el
+ * paso no se podría enviar nunca.
+ */
 export const camposSinCompletar = (campos = {}, valores = {}) =>
-  Object.keys(campos).filter(
-    (nombre) =>
-      !CAMPOS_DE_REGULACION.includes(nombre) && sinValor(valores[nombre])
-  );
+  Object.keys(campos).filter((nombre) => {
+    if (CAMPOS_DE_REGULACION.includes(nombre)) return false;
+    if (nombre === OCUPACION_OTRO_CAMPO && !pideLaOtraOcupacion(valores))
+      return false;
+    return sinValor(valores[nombre]);
+  });
 
 export const TERMINOS_CAMPO = "terminos_condiciones_aceptado";
 
@@ -68,77 +83,43 @@ export const opcionesEnCards = (campo, opciones = []) => {
   return opciones.map((opcion) => ({ ...opcion, ...detalle[opcion.value] }));
 };
 
-export const REGULACION = {
-  SUJETO_OBLIGADO: "sujeto_obligado",
-  EXPUESTA_POLITICAMENTE: "persona_expuesta_politicamente",
-  NINGUNA: "ninguna",
-};
+/** Cada declaración se contesta por separado, con Sí o No. */
+export const OPCIONES_SI_NO = [
+  { value: true, label: "Sí" },
+  { value: false, label: "No" },
+];
 
-export const OPCIONES_DE_REGULACION = [
-  {
-    value: REGULACION.SUJETO_OBLIGADO,
-    label: "Sujeto obligado",
+/** El back manda el campo como toggle; la pregunta y su bajada son del front. */
+export const DETALLE_DE_REGULACION = {
+  [CAMPO_REGULACION.SUJETO_OBLIGADO]: {
+    label: "¿Sos sujeto obligado ante la UIF?",
     description:
       "Persona que debe informar operaciones sospechosas de lavado de activos o financiamiento del terrorismo.",
   },
-  {
-    value: REGULACION.EXPUESTA_POLITICAMENTE,
-    label: "Persona Expuesta Políticamente",
+  [CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]: {
+    label: "¿Sos una persona expuesta políticamente?",
     description:
       "Tiene o tuvo un cargo jerárquico dentro del gobierno o es familiar de un funcionario público.",
   },
-  {
-    value: REGULACION.NINGUNA,
-    label: "Ninguna de las dos anteriores",
-  },
-];
+};
 
 export const CONFIRMACION_DE_REGULACION = {
-  [REGULACION.SUJETO_OBLIGADO]:
+  [CAMPO_REGULACION.SUJETO_OBLIGADO]:
     "¿Sos una persona que debe informar operaciones sospechosas de lavado de activos o financiamiento del terrorismo?",
-  [REGULACION.EXPUESTA_POLITICAMENTE]:
+  [CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]:
     "¿Tenés o tuviste un cargo en el gobierno o sos familiar de alguien que desarrolla funciones públicas?",
 };
 
-export const regulacionesAValores = (regulaciones = []) => ({
-  [CAMPO_REGULACION.SUJETO_OBLIGADO]: regulaciones.includes(
-    REGULACION.SUJETO_OBLIGADO
-  ),
-  [CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]: regulaciones.includes(
-    REGULACION.EXPUESTA_POLITICAMENTE
-  ),
-});
-
 /**
- * Los dos en false son "ninguna"; sin nada guardado, no hay selección todavía.
+ * Las declaraciones que el paso pide y todavía no tienen respuesta. Sin
+ * contestar no es lo mismo que "No": una declaración de compliance no arranca
+ * contestada, y por eso `valoresIniciales` no las siembra.
  */
-export const valoresARegulaciones = (valores = {}) => {
-  const hayGuardado =
-    valores[CAMPO_REGULACION.SUJETO_OBLIGADO] !== undefined ||
-    valores[CAMPO_REGULACION.EXPUESTA_POLITICAMENTE] !== undefined;
-  if (!hayGuardado) return [];
+export const regulacionesSinContestar = (campos = {}, valores = {}) =>
+  CAMPOS_DE_REGULACION.filter(
+    (campo) => Boolean(campos[campo]) && valores[campo] === undefined
+  );
 
-  const elegidas = CAMPOS_DE_REGULACION.filter((campo) => valores[campo]);
-  return elegidas.length ? elegidas : [REGULACION.NINGUNA];
-};
-
-/** "Ninguna" es excluyente; las otras dos conviven. */
-export const alternarRegulacion = (actuales, siguientes) => {
-  const agregada = siguientes.find((valor) => !actuales.includes(valor));
-  const quitada = actuales.find((valor) => !siguientes.includes(valor));
-  const cambiada = agregada ?? quitada;
-
-  if (!cambiada) return siguientes;
-
-  if (cambiada === REGULACION.NINGUNA) {
-    return actuales.includes(REGULACION.NINGUNA) ? [] : [REGULACION.NINGUNA];
-  }
-
-  return siguientes.filter((valor) => valor !== REGULACION.NINGUNA);
-};
-
-/** La que se acaba de marcar y necesita confirmación, o null. */
-export const regulacionAConfirmar = (actuales = [], siguientes = []) => {
-  const agregada = siguientes.find((valor) => !actuales.includes(valor));
-  return agregada && CONFIRMACION_DE_REGULACION[agregada] ? agregada : null;
-};
+/** Solo el "Sí" se confirma: decir que no es una respuesta como cualquier otra. */
+export const necesitaConfirmacion = (campo, valor) =>
+  valor === true && Boolean(CONFIRMACION_DE_REGULACION[campo]);

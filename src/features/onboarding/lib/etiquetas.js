@@ -1,8 +1,13 @@
+/*
+ * Las dos declaraciones de regulación no están acá: se contestan con Sí o No y
+ * su pregunta, con su bajada, vive en `DETALLE_DE_REGULACION` de
+ * `presentacion.js`. Un título de sección no alcanzaba para una pregunta.
+ */
 const ETIQUETA_CAMPO = {
   condicion_legal: "El titular es:",
+  estado_civil: "Estado civil",
   ocupacion: "Elegí tu ocupación",
-  sujeto_obligado: "Soy sujeto obligado ante la UIF",
-  persona_expuesta_politicamente: "Soy una persona expuesta políticamente",
+  ocupacion_otro: "Especificá tu ocupación",
   tipo_societario: "La sociedad es:",
   terminos_condiciones_aceptado:
     "Acepto los términos y condiciones de deCampoCréditos",
