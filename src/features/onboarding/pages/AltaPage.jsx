@@ -38,11 +38,7 @@ import DocumentosDelPaso from "../components/DocumentosDelPaso";
 import ValidacionIdentidad from "../components/ValidacionIdentidad";
 import TextoDeTerminos from "../components/TextoDeTerminos";
 import { documentosDe, faltantes } from "../lib/documentos";
-import {
-  CAMPOS_DE_REGULACION,
-  camposSinCompletar,
-  regulacionesSinContestar,
-} from "../lib/presentacion";
+import { camposSinCompletar } from "../lib/presentacion";
 import { Columna, WrapperArriba } from "../components/FormCard";
 import {
   PARAM_RETORNO,
@@ -95,15 +91,9 @@ const etiquetaDeIdentidad = (puedeSeguir, chequeoFallado) => {
   return chequeoFallado ? "Reintentar" : "Validar identidad";
 };
 
-/**
- * Una declaración de compliance no arranca contestada: si el draft todavía no
- * tiene las regulaciones, el campo queda sin valor y el paso no se puede enviar.
- */
 const valoresIniciales = (campos, guardados) =>
   Object.entries(campos).reduce((acc, [nombre, campo]) => {
     const guardado = guardados?.[nombre];
-    if (guardado === undefined && CAMPOS_DE_REGULACION.includes(nombre))
-      return acc;
     const booleano =
       campo.input_type === "toggle" || campo.input_type === "checkbox";
     return {
@@ -340,8 +330,6 @@ const AltaPage = ({ sujetoId }) => {
     !Object.values(CONDICION_LEGAL).includes(valores.condicion_legal);
   const sinAceptar =
     paso === STEP.FINAL && !valores.terminos_condiciones_aceptado;
-  const sinRegular =
-    regulacionesSinContestar(camposDelPaso, valores).length > 0;
   const sinCompletar =
     paso !== STEP.DOS && camposSinCompletar(camposDelPaso, valores).length > 0;
 
@@ -428,7 +416,6 @@ const AltaPage = ({ sujetoId }) => {
             guardadoStatus === "loading" ||
             sinElegir ||
             sinAceptar ||
-            sinRegular ||
             sinCompletar ||
             (esPasoDeIdentidad &&
               (verificandoIdentidad || identidad.arranqueStatus === "loading"))

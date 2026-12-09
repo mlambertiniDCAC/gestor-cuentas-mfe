@@ -78,7 +78,7 @@ otro error el progreso se mantiene y el alta no vuelve al step_0.
 | Paso | Persona física | Persona jurídica |
 |---|---|---|
 | `step_0` | `condicion_legal` | `condicion_legal` |
-| `step_1` | `ocupacion`, `sujeto_obligado`, `persona_expuesta_politicamente` | `tipo_societario` |
+| `step_1` | `estado_civil`, `ocupacion`, `ocupacion_otro`, `sujeto_obligado`, `persona_expuesta_politicamente` | `tipo_societario` |
 | `step_2` | **no existe en el draft** (el front pone ahí la validación de identidad) | documentación, un campo por código |
 | `step_final` | `terminos_condiciones_aceptado` | `terminos_condiciones_aceptado` |
 
@@ -158,10 +158,11 @@ Así que el front toma **todos** los campos que el step-config declara como obli
 alguno el botón queda deshabilitado, igual que con la condición legal, los términos y las
 regulaciones. Un toggle en `false` es una respuesta, no un vacío.
 
-Las dos regulaciones quedan afuera de esa cuenta porque son una sola pregunta con su propio
-control y su propio guard (`sinRegular`). El paso de documentación de una jurídica también:
-sus valores no viven en el formulario sino en los archivos, y los chequea `faltantes`
-(`lib/documentos.js`).
+Las dos declaraciones entran en esa cuenta como cualquier otro campo, porque arrancan
+contestadas en "No" y por lo tanto nunca están vacías. La ocupación libre entra solo mientras
+"Otro" esté elegido: si contara siempre, el paso no se podría enviar nunca. El paso de
+documentación de una jurídica queda afuera: sus valores no viven en el formulario sino en los
+archivos, y los chequea `faltantes` (`lib/documentos.js`).
 
 Si algún día el back declara un campo opcional, esto hay que revisarlo: el step-config
 tendría que decirlo y el front leerlo, en vez de asumir que todo lo declarado se completa.
@@ -175,8 +176,10 @@ cuenta CVU (`features/activateAccountCvu/components/steps/`), y el MFE tampoco:
 |---|---|---|
 | `condicion_legal` | `switch` | `InputRadioCardGroup` (card con descripción) |
 | `tipo_societario` | `switch` | `InputRadioCardGroup` |
-| `sujeto_obligado` + `persona_expuesta_politicamente` | dos `toggle` | un `InputCheckboxCardGroup` de tres opciones |
+| `sujeto_obligado` + `persona_expuesta_politicamente` | dos `toggle` | un `InputForm type="options"` por declaración, Sí/No |
+| `estado_civil` | `select` | `InputForm type="select"` |
 | `ocupacion` | `select` | `InputForm type="select"` |
+| `ocupacion_otro` | `text` con `max_length` | `InputText` con `maxCharacters`, solo si la ocupación es "Otro" |
 | `terminos_condiciones_aceptado` | `toggle` | `Checkbox` con label |
 | documentos del `step_2` | `file` | `InputFile` (zona de adjunto + omitir) |
 
@@ -188,14 +191,26 @@ El `switch` segmentado no se usa en ningún paso porque tiene medidas fijas
 (`height: 42px`, `width: 105px` por opción, igual que en dcp) y las etiquetas de tipo
 societario se desbordan encima del texto de abajo.
 
-### Las dos regulaciones son una sola pregunta
+### Cada declaración se contesta por separado, con Sí o No
 
 El back guarda `sujeto_obligado` y `persona_expuesta_politicamente` como dos booleanos
-sueltos. La pantalla pregunta una sola cosa, con tres opciones y "ninguna" excluyente, y
-`regulacionesAValores` traduce la selección a los dos booleanos. Como es una declaración de
-compliance, **no arranca contestada**: mientras el draft no tenga nada guardado el campo
-queda sin valor y el paso no se puede enviar. Marcar sujeto obligado o PEP pide confirmación
-en un modal, igual que en dcp.
+sueltos, y la pantalla hace dos preguntas, cada una con su bajada y su segmentado de Sí/No
+(`DETALLE_DE_REGULACION`). Antes era una sola pregunta con tres opciones en cards y
+"ninguna" excluyente; se fue junto con `regulacionesAValores` y `alternarRegulacion`.
+
+**Las dos arrancan en "No".** Es una decisión de Marcos del 2026-12-09, tomada después de
+probar el alta en stage: tener que contestar dos preguntas para poder seguir se interpretó
+como fricción, y la pregunta no se entendía. Antes arrancaban sin contestar, con el argumento
+de que una declaración de compliance no la contesta el sistema; el costo de este default es
+exactamente ese, y hay que saberlo: **el legajo va a decir "No" en las dos aunque la persona
+no las haya mirado.** `valoresIniciales` las siembra en `false` como cualquier `toggle`, y lo
+que el draft tenga guardado pisa ese default.
+
+Elegir "Sí" pide confirmación en un modal, igual que en dcp. **Cerrar el modal sin confirmar
+no contesta la pregunta: la deja como estaba**, que con este default es "No" — el modal usa el
+mismo `onCancel` para "No, no soy", para la cruz, para Escape y para el clic en el fondo, así
+que no puede distinguir un "no" de un "me arrepentí de abrir esto". El "No" del segmentado es
+la respuesta explícita y no pasa por el modal.
 
 ## Omitir un documento
 

@@ -17,7 +17,6 @@ export const CAMPOS_DE_REGULACION = Object.values(CAMPO_REGULACION);
 
 export const CAMPOS_EN_CARDS = [CONDICION_LEGAL_CAMPO, TIPO_SOCIETARIO_CAMPO];
 
-/** La ocupación "Otro" abre un texto libre, que es el único campo condicional del paso. */
 export const OCUPACION_CAMPO = "ocupacion";
 export const OCUPACION_OTRO_CAMPO = "ocupacion_otro";
 export const OCUPACION_OTRA = "Otro";
@@ -28,14 +27,8 @@ export const pideLaOtraOcupacion = (valores = {}) =>
 const sinValor = (valor) =>
   valor === undefined || valor === null || valor === "";
 
-/**
- * Las regulaciones quedan afuera porque tienen su propia pregunta, y la
- * ocupación libre solo es obligatoria mientras "Otro" esté elegido: si no, el
- * paso no se podría enviar nunca.
- */
 export const camposSinCompletar = (campos = {}, valores = {}) =>
   Object.keys(campos).filter((nombre) => {
-    if (CAMPOS_DE_REGULACION.includes(nombre)) return false;
     if (nombre === OCUPACION_OTRO_CAMPO && !pideLaOtraOcupacion(valores))
       return false;
     return sinValor(valores[nombre]);
@@ -43,7 +36,6 @@ export const camposSinCompletar = (campos = {}, valores = {}) =>
 
 export const TERMINOS_CAMPO = "terminos_condiciones_aceptado";
 
-/** Los que se dibujan solos, sin el título de sección arriba. */
 export const CAMPOS_SIN_SECCION = [TERMINOS_CAMPO];
 
 export const TITULO_DE_REGULACIONES =
@@ -75,21 +67,16 @@ const DETALLE_POR_CAMPO = {
   [TIPO_SOCIETARIO_CAMPO]: DETALLE_TIPO_SOCIETARIO,
 };
 
-/**
- * Un `value` que el detalle local no conoce se queda con el label del back.
- */
 export const opcionesEnCards = (campo, opciones = []) => {
   const detalle = DETALLE_POR_CAMPO[campo] ?? {};
   return opciones.map((opcion) => ({ ...opcion, ...detalle[opcion.value] }));
 };
 
-/** Cada declaración se contesta por separado, con Sí o No. */
 export const OPCIONES_SI_NO = [
   { value: true, label: "Sí" },
   { value: false, label: "No" },
 ];
 
-/** El back manda el campo como toggle; la pregunta y su bajada son del front. */
 export const DETALLE_DE_REGULACION = {
   [CAMPO_REGULACION.SUJETO_OBLIGADO]: {
     label: "¿Sos sujeto obligado ante la UIF?",
@@ -110,16 +97,5 @@ export const CONFIRMACION_DE_REGULACION = {
     "¿Tenés o tuviste un cargo en el gobierno o sos familiar de alguien que desarrolla funciones públicas?",
 };
 
-/**
- * Las declaraciones que el paso pide y todavía no tienen respuesta. Sin
- * contestar no es lo mismo que "No": una declaración de compliance no arranca
- * contestada, y por eso `valoresIniciales` no las siembra.
- */
-export const regulacionesSinContestar = (campos = {}, valores = {}) =>
-  CAMPOS_DE_REGULACION.filter(
-    (campo) => Boolean(campos[campo]) && valores[campo] === undefined
-  );
-
-/** Solo el "Sí" se confirma: decir que no es una respuesta como cualquier otra. */
 export const necesitaConfirmacion = (campo, valor) =>
   valor === true && Boolean(CONFIRMACION_DE_REGULACION[campo]);

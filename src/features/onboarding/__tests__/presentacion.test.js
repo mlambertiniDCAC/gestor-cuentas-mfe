@@ -5,7 +5,6 @@ import {
   necesitaConfirmacion,
   opcionesEnCards,
   pideLaOtraOcupacion,
-  regulacionesSinContestar,
 } from "../lib/presentacion";
 
 describe("opciones en cards", () => {
@@ -36,45 +35,6 @@ describe("opciones en cards", () => {
 });
 
 describe("regulaciones", () => {
-  const CAMPOS = {
-    sujeto_obligado: { input_type: "toggle" },
-    persona_expuesta_politicamente: { input_type: "toggle" },
-  };
-
-  it("sin nada guardado las dos están sin contestar", () => {
-    expect(regulacionesSinContestar(CAMPOS, {})).toEqual([
-      CAMPO_REGULACION.SUJETO_OBLIGADO,
-      CAMPO_REGULACION.EXPUESTA_POLITICAMENTE,
-    ]);
-  });
-
-  it("contestar que no es contestar: false no queda pendiente", () => {
-    expect(
-      regulacionesSinContestar(CAMPOS, {
-        [CAMPO_REGULACION.SUJETO_OBLIGADO]: false,
-        [CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]: false,
-      })
-    ).toEqual([]);
-  });
-
-  it("una contestada y la otra no deja solo la que falta", () => {
-    expect(
-      regulacionesSinContestar(CAMPOS, {
-        [CAMPO_REGULACION.SUJETO_OBLIGADO]: true,
-      })
-    ).toEqual([CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]);
-  });
-
-  it("una declaración que el paso no pide no se exige", () => {
-    expect(
-      regulacionesSinContestar(
-        { sujeto_obligado: { input_type: "toggle" } },
-        {}
-      )
-    ).toEqual([CAMPO_REGULACION.SUJETO_OBLIGADO]);
-    expect(regulacionesSinContestar({}, {})).toEqual([]);
-  });
-
   it("solo el sí pide confirmación", () => {
     expect(necesitaConfirmacion(CAMPO_REGULACION.SUJETO_OBLIGADO, true)).toBe(
       true
@@ -107,6 +67,11 @@ describe("la ocupación libre", () => {
 });
 
 describe("campos sin completar", () => {
+  const CONTESTADAS = {
+    sujeto_obligado: false,
+    persona_expuesta_politicamente: false,
+  };
+
   const CAMPOS = {
     ocupacion: { input_type: "select", options: [] },
     sujeto_obligado: { input_type: "toggle" },
@@ -121,28 +86,37 @@ describe("campos sin completar", () => {
     persona_expuesta_politicamente: { input_type: "toggle" },
   };
 
-  it("un select vac\u00edo cuenta como sin completar", () => {
-    expect(camposSinCompletar(CAMPOS, { ocupacion: "" })).toEqual([
-      "ocupacion",
-    ]);
+  it("un select vacío cuenta como sin completar", () => {
+    expect(
+      camposSinCompletar(CAMPOS, { ...CONTESTADAS, ocupacion: "" })
+    ).toEqual(["ocupacion"]);
   });
 
   it("con el campo elegido no falta nada", () => {
-    expect(camposSinCompletar(CAMPOS, { ocupacion: "Comerciante" })).toEqual(
-      []
-    );
-  });
-
-  it("las regulaciones no entran: tienen su propia pregunta", () => {
-    expect(camposSinCompletar(CAMPOS, { ocupacion: "Comerciante" })).toEqual(
-      []
-    );
     expect(
-      camposSinCompletar({ sujeto_obligado: { input_type: "toggle" } }, {})
+      camposSinCompletar(CAMPOS, { ...CONTESTADAS, ocupacion: "Comerciante" })
     ).toEqual([]);
   });
 
-  it("un toggle en false es una respuesta, no un vac\u00edo", () => {
+  it("una declaración en No está contestada, como cualquier toggle", () => {
+    expect(
+      camposSinCompletar(
+        { [CAMPO_REGULACION.SUJETO_OBLIGADO]: { input_type: "toggle" } },
+        { [CAMPO_REGULACION.SUJETO_OBLIGADO]: false }
+      )
+    ).toEqual([]);
+  });
+
+  it("una declaración sin valor falta, igual que un select vacío", () => {
+    expect(
+      camposSinCompletar(
+        { [CAMPO_REGULACION.SUJETO_OBLIGADO]: { input_type: "toggle" } },
+        {}
+      )
+    ).toEqual([CAMPO_REGULACION.SUJETO_OBLIGADO]);
+  });
+
+  it("un toggle en false es una respuesta, no un vacío", () => {
     expect(
       camposSinCompletar(
         { terminos_condiciones_aceptado: { input_type: "toggle" } },
@@ -154,6 +128,7 @@ describe("campos sin completar", () => {
   it("el estado civil sin elegir falta", () => {
     expect(
       camposSinCompletar(CAMPOS_PF, {
+        ...CONTESTADAS,
         estado_civil: "",
         ocupacion: "Comerciante",
       })
@@ -163,6 +138,7 @@ describe("campos sin completar", () => {
   it("la ocupación libre no se pide si la ocupación no es Otro", () => {
     expect(
       camposSinCompletar(CAMPOS_PF, {
+        ...CONTESTADAS,
         estado_civil: "Casado",
         ocupacion: "Comerciante",
         ocupacion_otro: "",
@@ -173,6 +149,7 @@ describe("campos sin completar", () => {
   it("con Otro elegido, la ocupación libre vacía falta", () => {
     expect(
       camposSinCompletar(CAMPOS_PF, {
+        ...CONTESTADAS,
         estado_civil: "Casado",
         ocupacion: "Otro",
         ocupacion_otro: "",
@@ -183,6 +160,7 @@ describe("campos sin completar", () => {
   it("con Otro elegido y el texto escrito no falta nada", () => {
     expect(
       camposSinCompletar(CAMPOS_PF, {
+        ...CONTESTADAS,
         estado_civil: "Casado",
         ocupacion: "Otro",
         ocupacion_otro: "Domador de caballos",

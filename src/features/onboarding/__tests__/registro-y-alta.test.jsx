@@ -176,53 +176,41 @@ const responder = (mapa) => {
   });
 };
 
-/**
- * El paso 1 de PF tiene dos selects. `InputSelect` le pone al disparador el
- * `id` del campo, asi que se abre por nombre de campo y no por lo que muestre.
- */
-const elegirEnSelect = async (campo, opcion) => {
+const elegirEnElSelectDelCampo = async (campo, opcion) => {
   fireEvent.click(document.getElementById(campo));
   fireEvent.click(await screen.findByText(opcion));
 };
 
 const elegirOcupacion = (opcion = "Comerciante") =>
-  elegirEnSelect("ocupacion", opcion);
+  elegirEnElSelectDelCampo("ocupacion", opcion);
 
 const elegirEstadoCivil = (opcion = "Casado/a") =>
-  elegirEnSelect("estado_civil", opcion);
+  elegirEnElSelectDelCampo("estado_civil", opcion);
 
-/**
- * La pregunta y su Si/No viven en el mismo contenedor de `InputForm`: se sube
- * desde la etiqueta hasta el primer ancestro que tenga los dos botones.
- */
-const contestar = (pregunta, respuesta) => {
-  let nodo = screen.getByText(pregunta);
-  const tieneLosBotones = (n) =>
-    Array.from(n.querySelectorAll("button")).some(
-      (b) => b.textContent === "Sí"
+const contenedorDeLaPreguntaConSuSiYSuNo = (pregunta) => {
+  const tieneElSi = (nodo) =>
+    Array.from(nodo.querySelectorAll("button")).some(
+      (boton) => boton.textContent === "Sí"
     );
-  while (nodo && !tieneLosBotones(nodo)) nodo = nodo.parentElement;
-  fireEvent.click(within(nodo).getByText(respuesta));
+  let nodo = screen.getByText(pregunta);
+  while (nodo && !tieneElSi(nodo)) nodo = nodo.parentElement;
+  return nodo;
 };
 
-/** El texto libre no lleva placeholder: se lo busca por el `name` del input. */
+const contestar = (pregunta, respuesta) =>
+  fireEvent.click(
+    within(contenedorDeLaPreguntaConSuSiYSuNo(pregunta)).getByText(respuesta)
+  );
+
 const campoDeOcupacionLibre = () =>
   document.querySelector('input[name="ocupacion_otro"]');
 
 const PREGUNTA_SUJETO_OBLIGADO = "¿Sos sujeto obligado ante la UIF?";
 const PREGUNTA_PEP = "¿Sos una persona expuesta políticamente?";
 
-/** Las dos declaraciones en "No": ninguna pasa por el modal. */
-const contestarQueNoAlasDos = () => {
-  contestar(PREGUNTA_SUJETO_OBLIGADO, "No");
-  contestar(PREGUNTA_PEP, "No");
-};
-
-/** Todo lo que el paso 1 de PF exige para poder continuar. */
 const completarElPaso1 = async () => {
   await elegirEstadoCivil();
   await elegirOcupacion();
-  contestarQueNoAlasDos();
 };
 
 const URL_DE_4I = "https://onboarding.4i4id.com/transaction/01J";
@@ -704,15 +692,34 @@ describe("las regulaciones del paso 1 de una física", () => {
     );
   };
 
-  it("cada declaración se contesta con Sí o No, y ninguna arranca contestada", async () => {
+  it("cada declaración se contesta con Sí o No, una por una", async () => {
     enElPaso1();
     await screen.findByText("Elegí tu ocupación");
 
     expect(screen.getAllByText("Sí")).toHaveLength(2);
     expect(screen.getAllByText("No")).toHaveLength(2);
+  });
+
+  it("las dos arrancan en No y el paso se envía sin tocarlas", async () => {
+    enElPaso1();
+    await screen.findByText("Elegí tu ocupación");
+
+    await completarElPaso1();
+
     expect(
       screen.getByRole("button", { name: "Continuar" }).hasAttribute("disabled")
-    ).toBe(true);
+    ).toBe(false);
+
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][1].data).toMatchObject({
+      sujeto_obligado: false,
+      persona_expuesta_politicamente: false,
+    });
   });
 
   it("decir que sí pide confirmar antes de darlo por cierto", async () => {
@@ -772,42 +779,54 @@ describe("las regulaciones del paso 1 de una física", () => {
     });
   });
 
-  /*
-   * El modal usa el mismo onCancel para "No, no soy", para la cruz, para Escape
-   * y para el fondo: cerrarlo no puede contestar "No" por la persona.
-   */
-  it("cerrar el modal sin confirmar deja la declaración sin contestar", async () => {
+  it("cerrar el modal sin confirmar deja la declaración como estaba, en No", async () => {
     enElPaso1();
     await screen.findByText("Elegí tu ocupación");
 
-    await elegirEstadoCivil();
-    await elegirOcupacion();
-    contestar(PREGUNTA_SUJETO_OBLIGADO, "No");
+    await completarElPaso1();
     contestar(PREGUNTA_PEP, "Sí");
     fireEvent.click(await screen.findByRole("button", { name: "No, no soy" }));
 
-    expect(
-      screen.getByRole("button", { name: "Continuar" }).hasAttribute("disabled")
-    ).toBe(true);
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
+
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][1].data).toMatchObject({
+      persona_expuesta_politicamente: false,
+    });
   });
 
-  it("sin contestar una declaración el paso no se puede enviar", async () => {
-    enElPaso1();
+  it("lo que el draft ya tiene guardado pisa el No del default", async () => {
+    responder({
+      "steps:alta_cvu_pf:1": CAMPOS_STEP_1_PF,
+      draft: draft(["step_0"], {
+        step_0: { condicion_legal: "PF" },
+        step_1: {
+          estado_civil: "Casado",
+          ocupacion: "Comerciante",
+          sujeto_obligado: true,
+          persona_expuesta_politicamente: false,
+        },
+      }),
+    });
+    renderCon(
+      AltaContainer,
+      sesionCon([{ sujetoId: REF_EXTERNA, estado: "en_progreso" }])
+    );
     await screen.findByText("Elegí tu ocupación");
 
-    await elegirEstadoCivil();
-    await elegirOcupacion();
-    contestar(PREGUNTA_SUJETO_OBLIGADO, "No");
+    put.mockResolvedValueOnce({
+      data: { data: { completed_steps: ["step_0", "step_1"] } },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Continuar" }));
 
-    expect(
-      screen.getByRole("button", { name: "Continuar" }).hasAttribute("disabled")
-    ).toBe(true);
-
-    contestar(PREGUNTA_PEP, "No");
-
-    expect(
-      screen.getByRole("button", { name: "Continuar" }).hasAttribute("disabled")
-    ).toBe(false);
+    await waitFor(() => expect(put).toHaveBeenCalled());
+    expect(put.mock.calls[0][1].data).toMatchObject({
+      sujeto_obligado: true,
+      persona_expuesta_politicamente: false,
+    });
   });
 });
 
@@ -828,7 +847,6 @@ describe("el estado civil y la ocupación libre del paso 1", () => {
     await screen.findByText("Elegí tu ocupación");
 
     await elegirOcupacion();
-    contestarQueNoAlasDos();
 
     expect(
       screen.getByRole("button", { name: "Continuar" }).hasAttribute("disabled")
@@ -846,7 +864,6 @@ describe("el estado civil y la ocupación libre del paso 1", () => {
     await screen.findByText("Elegí tu ocupación");
 
     await elegirEstadoCivil();
-    contestarQueNoAlasDos();
     await elegirOcupacion("Otro");
 
     expect(await screen.findByText("Especificá tu ocupación")).toBeTruthy();
@@ -860,7 +877,6 @@ describe("el estado civil y la ocupación libre del paso 1", () => {
     await screen.findByText("Elegí tu ocupación");
 
     await elegirEstadoCivil();
-    contestarQueNoAlasDos();
     await elegirOcupacion("Otro");
     fireEvent.change(campoDeOcupacionLibre(), {
       target: { value: "Domador de caballos" },
@@ -898,7 +914,6 @@ describe("el estado civil y la ocupación libre del paso 1", () => {
     await screen.findByText("Elegí tu ocupación");
 
     await elegirEstadoCivil();
-    contestarQueNoAlasDos();
     await elegirOcupacion("Otro");
     fireEvent.change(campoDeOcupacionLibre(), {
       target: { value: "Domador de caballos" },
@@ -962,7 +977,6 @@ describe("los campos que el back declara", () => {
     );
     await screen.findByText("Elegí tu ocupación");
     await elegirEstadoCivil();
-    contestarQueNoAlasDos();
 
     const continuar = screen.getByRole("button", { name: "Continuar" });
     expect(continuar.hasAttribute("disabled")).toBe(true);
