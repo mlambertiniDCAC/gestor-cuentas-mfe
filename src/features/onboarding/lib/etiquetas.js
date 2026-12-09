@@ -1,8 +1,3 @@
-/*
- * Las dos declaraciones de regulación no están acá: se contestan con Sí o No y
- * su pregunta, con su bajada, vive en `DETALLE_DE_REGULACION` de
- * `presentacion.js`. Un título de sección no alcanzaba para una pregunta.
- */
 const ETIQUETA_CAMPO = {
   condicion_legal: "El titular es:",
   estado_civil: "Estado civil",

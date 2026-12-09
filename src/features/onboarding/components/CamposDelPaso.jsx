@@ -82,16 +82,6 @@ Control.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
-/**
- * Las dos declaraciones de compliance, cada una con su pregunta y su Sí/No.
- * El modal aparece solo al elegir Sí.
- *
- * Cerrarlo sin confirmar deja la pregunta como estaba, no la contesta "No":
- * el modal usa el mismo `onCancel` para "No, no soy", para la cruz, para
- * Escape y para el clic en el fondo, así que contestar ahí dejaría una
- * declaración respondida sin que la persona la haya respondido. El "No" del
- * segmentado es la respuesta explícita y no pasa por el modal.
- */
 const Regulaciones = ({ campos, valores, onChange }) => {
   const [aConfirmar, setAConfirmar] = useState(null);
 
@@ -151,19 +141,14 @@ const CamposDelPaso = ({ campos, valores, onChange }) => {
     (nombre) => nombre !== OCUPACION_OTRO_CAMPO || pideLaOtraOcupacion(valores)
   );
 
-  /**
-   * Elegir otra ocupación deja de mandar el texto libre. Queda en cadena vacía
-   * y no como clave ausente: `valores` se siembra desde la configuración del
-   * paso y este `onChange` no puede borrar claves. El back la acepta vacía y el
-   * back-office solo la lee cuando la ocupación es "Otro".
-   */
+  const dejaVacioElTextoLibre = (nombre, valor) =>
+    nombre === OCUPACION_CAMPO &&
+    valor !== OCUPACION_OTRA &&
+    Boolean(campos[OCUPACION_OTRO_CAMPO]);
+
   const alCambiar = (nombre, valor) => {
     onChange(nombre, valor);
-    if (
-      nombre === OCUPACION_CAMPO &&
-      valor !== OCUPACION_OTRA &&
-      campos[OCUPACION_OTRO_CAMPO]
-    )
+    if (dejaVacioElTextoLibre(nombre, valor))
       onChange(OCUPACION_OTRO_CAMPO, "");
   };
 
