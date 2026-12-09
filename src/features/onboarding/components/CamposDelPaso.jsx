@@ -3,7 +3,6 @@ import PropTypes from "prop-types";
 import { InputForm } from "src/components/Form/InputForm";
 import { Checkbox } from "src/components/Form/Checkbox";
 import { InputRadioCardGroup } from "src/components/Form/InputRadioCardGroup";
-import { InputCheckboxCardGroup } from "src/components/Form/InputCheckboxCardGroup";
 import { FormSection, FormSections } from "src/components/Form/FormSection";
 import { etiquetaDe, tipoDeCampo } from "../lib/etiquetas";
 import ConfirmarRegulacionModal from "./ConfirmarRegulacionModal";
@@ -12,13 +11,15 @@ import {
   CAMPOS_EN_CARDS,
   CAMPOS_SIN_SECCION,
   CONFIRMACION_DE_REGULACION,
-  OPCIONES_DE_REGULACION,
+  DETALLE_DE_REGULACION,
+  OCUPACION_CAMPO,
+  OCUPACION_OTRA,
+  OCUPACION_OTRO_CAMPO,
+  OPCIONES_SI_NO,
   TITULO_DE_REGULACIONES,
-  alternarRegulacion,
+  necesitaConfirmacion,
   opcionesEnCards,
-  regulacionAConfirmar,
-  regulacionesAValores,
-  valoresARegulaciones,
+  pideLaOtraOcupacion,
 } from "../lib/presentacion";
 
 const esBooleano = (tipo) => tipo === "toggle";
@@ -58,6 +59,7 @@ const Control = ({ nombre, campo, valor, onChange }) => {
       name={nombre}
       placeholder={tipo === "select" ? "Seleccionar" : undefined}
       options={campo.options ?? []}
+      maxCharacters={campo.max_length}
       value={
         tipo === "select"
           ? opcionDe(campo, valor)
@@ -80,43 +82,48 @@ Control.propTypes = {
   onChange: PropTypes.func.isRequired,
 };
 
-const Regulaciones = ({ valores, onChange }) => {
+/**
+ * Las dos declaraciones de compliance, cada una con su pregunta y su Sí/No.
+ * El modal aparece solo al elegir Sí.
+ *
+ * Cerrarlo sin confirmar deja la pregunta como estaba, no la contesta "No":
+ * el modal usa el mismo `onCancel` para "No, no soy", para la cruz, para
+ * Escape y para el clic en el fondo, así que contestar ahí dejaría una
+ * declaración respondida sin que la persona la haya respondido. El "No" del
+ * segmentado es la respuesta explícita y no pasa por el modal.
+ */
+const Regulaciones = ({ campos, valores, onChange }) => {
   const [aConfirmar, setAConfirmar] = useState(null);
-  const elegidas = valoresARegulaciones(valores);
 
-  const aplicar = (siguientes) => {
-    const valoresNuevos = regulacionesAValores(
-      alternarRegulacion(elegidas, siguientes)
-    );
-    CAMPOS_DE_REGULACION.forEach((campo) =>
-      onChange(campo, valoresNuevos[campo])
-    );
-  };
-
-  const alCambiar = (_nombre, siguientes) => {
-    const pendiente = regulacionAConfirmar(elegidas, siguientes);
-    if (pendiente) {
-      setAConfirmar({ regulacion: pendiente, siguientes });
+  const elegir = (campo, valor) => {
+    if (necesitaConfirmacion(campo, valor)) {
+      setAConfirmar({ campo, valor });
       return;
     }
-    aplicar(siguientes);
+    onChange(campo, valor);
   };
 
   return (
     <>
-      <InputCheckboxCardGroup
-        name="regulaciones"
-        options={OPCIONES_DE_REGULACION}
-        value={elegidas}
-        onChange={alCambiar}
-      />
+      {CAMPOS_DE_REGULACION.filter((campo) => campos[campo]).map((campo) => (
+        <InputForm
+          key={campo}
+          type="options"
+          name={campo}
+          label={DETALLE_DE_REGULACION[campo]?.label ?? etiquetaDe(campo)}
+          description={DETALLE_DE_REGULACION[campo]?.description}
+          options={OPCIONES_SI_NO}
+          value={valores[campo] ?? null}
+          onChange={elegir}
+        />
+      ))}
       <ConfirmarRegulacionModal
         open={Boolean(aConfirmar)}
         question={
-          aConfirmar ? CONFIRMACION_DE_REGULACION[aConfirmar.regulacion] : null
+          aConfirmar ? CONFIRMACION_DE_REGULACION[aConfirmar.campo] : null
         }
         onConfirm={() => {
-          if (aConfirmar) aplicar(aConfirmar.siguientes);
+          if (aConfirmar) onChange(aConfirmar.campo, aConfirmar.valor);
           setAConfirmar(null);
         }}
         onCancel={() => setAConfirmar(null)}
@@ -126,6 +133,7 @@ const Regulaciones = ({ valores, onChange }) => {
 };
 
 Regulaciones.propTypes = {
+  campos: PropTypes.object.isRequired,
   valores: PropTypes.object.isRequired,
   onChange: PropTypes.func.isRequired,
 };
@@ -135,9 +143,29 @@ const CamposDelPaso = ({ campos, valores, onChange }) => {
   const hayRegulaciones = CAMPOS_DE_REGULACION.every((campo) =>
     nombres.includes(campo)
   );
-  const sueltos = hayRegulaciones
-    ? nombres.filter((nombre) => !CAMPOS_DE_REGULACION.includes(nombre))
-    : nombres;
+  const sueltos = (
+    hayRegulaciones
+      ? nombres.filter((nombre) => !CAMPOS_DE_REGULACION.includes(nombre))
+      : nombres
+  ).filter(
+    (nombre) => nombre !== OCUPACION_OTRO_CAMPO || pideLaOtraOcupacion(valores)
+  );
+
+  /**
+   * Elegir otra ocupación deja de mandar el texto libre. Queda en cadena vacía
+   * y no como clave ausente: `valores` se siembra desde la configuración del
+   * paso y este `onChange` no puede borrar claves. El back la acepta vacía y el
+   * back-office solo la lee cuando la ocupación es "Otro".
+   */
+  const alCambiar = (nombre, valor) => {
+    onChange(nombre, valor);
+    if (
+      nombre === OCUPACION_CAMPO &&
+      valor !== OCUPACION_OTRA &&
+      campos[OCUPACION_OTRO_CAMPO]
+    )
+      onChange(OCUPACION_OTRO_CAMPO, "");
+  };
 
   return (
     <FormSections $gap={24}>
@@ -147,7 +175,7 @@ const CamposDelPaso = ({ campos, valores, onChange }) => {
             nombre={nombre}
             campo={campos[nombre]}
             valor={valores[nombre]}
-            onChange={onChange}
+            onChange={alCambiar}
           />
         );
         if (CAMPOS_SIN_SECCION.includes(nombre))
@@ -160,7 +188,7 @@ const CamposDelPaso = ({ campos, valores, onChange }) => {
       })}
       {hayRegulaciones && (
         <FormSection title={TITULO_DE_REGULACIONES}>
-          <Regulaciones valores={valores} onChange={onChange} />
+          <Regulaciones campos={campos} valores={valores} onChange={onChange} />
         </FormSection>
       )}
     </FormSections>

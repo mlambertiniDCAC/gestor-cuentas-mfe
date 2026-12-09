@@ -41,7 +41,7 @@ import { documentosDe, faltantes } from "../lib/documentos";
 import {
   CAMPOS_DE_REGULACION,
   camposSinCompletar,
-  valoresARegulaciones,
+  regulacionesSinContestar,
 } from "../lib/presentacion";
 import { Columna, WrapperArriba } from "../components/FormCard";
 import {
@@ -341,8 +341,7 @@ const AltaPage = ({ sujetoId }) => {
   const sinAceptar =
     paso === STEP.FINAL && !valores.terminos_condiciones_aceptado;
   const sinRegular =
-    CAMPOS_DE_REGULACION.some((campo) => camposDelPaso[campo]) &&
-    valoresARegulaciones(valores).length === 0;
+    regulacionesSinContestar(camposDelPaso, valores).length > 0;
   const sinCompletar =
     paso !== STEP.DOS && camposSinCompletar(camposDelPaso, valores).length > 0;
 

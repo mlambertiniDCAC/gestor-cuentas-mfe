@@ -1,13 +1,11 @@
 import { describe, it, expect } from "vitest";
 import {
   CAMPO_REGULACION,
-  REGULACION,
-  alternarRegulacion,
   camposSinCompletar,
+  necesitaConfirmacion,
   opcionesEnCards,
-  regulacionAConfirmar,
-  regulacionesAValores,
-  valoresARegulaciones,
+  pideLaOtraOcupacion,
+  regulacionesSinContestar,
 } from "../lib/presentacion";
 
 describe("opciones en cards", () => {
@@ -38,84 +36,87 @@ describe("opciones en cards", () => {
 });
 
 describe("regulaciones", () => {
-  it("sin nada guardado todavía no hay nada elegido", () => {
-    expect(valoresARegulaciones({})).toEqual([]);
+  const CAMPOS = {
+    sujeto_obligado: { input_type: "toggle" },
+    persona_expuesta_politicamente: { input_type: "toggle" },
+  };
+
+  it("sin nada guardado las dos están sin contestar", () => {
+    expect(regulacionesSinContestar(CAMPOS, {})).toEqual([
+      CAMPO_REGULACION.SUJETO_OBLIGADO,
+      CAMPO_REGULACION.EXPUESTA_POLITICAMENTE,
+    ]);
   });
 
-  it("los dos en false son 'ninguna'", () => {
+  it("contestar que no es contestar: false no queda pendiente", () => {
     expect(
-      valoresARegulaciones({
+      regulacionesSinContestar(CAMPOS, {
         [CAMPO_REGULACION.SUJETO_OBLIGADO]: false,
         [CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]: false,
       })
-    ).toEqual([REGULACION.NINGUNA]);
+    ).toEqual([]);
   });
 
-  it("vuelve de los toggles guardados a la selección", () => {
+  it("una contestada y la otra no deja solo la que falta", () => {
     expect(
-      valoresARegulaciones({
+      regulacionesSinContestar(CAMPOS, {
         [CAMPO_REGULACION.SUJETO_OBLIGADO]: true,
-        [CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]: false,
       })
-    ).toEqual([REGULACION.SUJETO_OBLIGADO]);
+    ).toEqual([CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]);
   });
 
-  it("'ninguna' manda los dos toggles en false", () => {
-    expect(regulacionesAValores([REGULACION.NINGUNA])).toEqual({
-      [CAMPO_REGULACION.SUJETO_OBLIGADO]: false,
-      [CAMPO_REGULACION.EXPUESTA_POLITICAMENTE]: false,
-    });
-  });
-
-  it("marcar 'ninguna' desmarca las otras", () => {
+  it("una declaración que el paso no pide no se exige", () => {
     expect(
-      alternarRegulacion(
-        [REGULACION.SUJETO_OBLIGADO],
-        [REGULACION.SUJETO_OBLIGADO, REGULACION.NINGUNA]
+      regulacionesSinContestar(
+        { sujeto_obligado: { input_type: "toggle" } },
+        {}
       )
-    ).toEqual([REGULACION.NINGUNA]);
+    ).toEqual([CAMPO_REGULACION.SUJETO_OBLIGADO]);
+    expect(regulacionesSinContestar({}, {})).toEqual([]);
   });
 
-  it("marcar una regulación desmarca 'ninguna'", () => {
-    expect(
-      alternarRegulacion(
-        [REGULACION.NINGUNA],
-        [REGULACION.NINGUNA, REGULACION.EXPUESTA_POLITICAMENTE]
-      )
-    ).toEqual([REGULACION.EXPUESTA_POLITICAMENTE]);
-  });
-
-  it("las dos regulaciones conviven", () => {
-    expect(
-      alternarRegulacion(
-        [REGULACION.SUJETO_OBLIGADO],
-        [REGULACION.SUJETO_OBLIGADO, REGULACION.EXPUESTA_POLITICAMENTE]
-      )
-    ).toEqual([REGULACION.SUJETO_OBLIGADO, REGULACION.EXPUESTA_POLITICAMENTE]);
-  });
-
-  it("destildar 'ninguna' deja la selección vacía", () => {
-    expect(alternarRegulacion([REGULACION.NINGUNA], [])).toEqual([]);
-  });
-
-  it("marcar sujeto obligado o PEP pide confirmación", () => {
-    expect(regulacionAConfirmar([], [REGULACION.SUJETO_OBLIGADO])).toBe(
-      REGULACION.SUJETO_OBLIGADO
+  it("solo el sí pide confirmación", () => {
+    expect(necesitaConfirmacion(CAMPO_REGULACION.SUJETO_OBLIGADO, true)).toBe(
+      true
     );
-    expect(regulacionAConfirmar([], [REGULACION.EXPUESTA_POLITICAMENTE])).toBe(
-      REGULACION.EXPUESTA_POLITICAMENTE
-    );
+    expect(
+      necesitaConfirmacion(CAMPO_REGULACION.EXPUESTA_POLITICAMENTE, true)
+    ).toBe(true);
   });
 
-  it("'ninguna' y desmarcar no piden confirmación", () => {
-    expect(regulacionAConfirmar([], [REGULACION.NINGUNA])).toBeNull();
-    expect(regulacionAConfirmar([REGULACION.SUJETO_OBLIGADO], [])).toBeNull();
+  it("el no y lo no contestado no piden confirmación", () => {
+    expect(necesitaConfirmacion(CAMPO_REGULACION.SUJETO_OBLIGADO, false)).toBe(
+      false
+    );
+    expect(
+      necesitaConfirmacion(CAMPO_REGULACION.SUJETO_OBLIGADO, undefined)
+    ).toBe(false);
+  });
+
+  it("un campo sin pregunta de confirmación no abre el modal", () => {
+    expect(necesitaConfirmacion("ocupacion", true)).toBe(false);
+  });
+});
+
+describe("la ocupación libre", () => {
+  it("se pide solo cuando la ocupación elegida es Otro", () => {
+    expect(pideLaOtraOcupacion({ ocupacion: "Otro" })).toBe(true);
+    expect(pideLaOtraOcupacion({ ocupacion: "Comerciante" })).toBe(false);
+    expect(pideLaOtraOcupacion({})).toBe(false);
   });
 });
 
 describe("campos sin completar", () => {
   const CAMPOS = {
     ocupacion: { input_type: "select", options: [] },
+    sujeto_obligado: { input_type: "toggle" },
+    persona_expuesta_politicamente: { input_type: "toggle" },
+  };
+
+  const CAMPOS_PF = {
+    estado_civil: { input_type: "select", options: [] },
+    ocupacion: { input_type: "select", options: [] },
+    ocupacion_otro: { input_type: "text", max_length: 100 },
     sujeto_obligado: { input_type: "toggle" },
     persona_expuesta_politicamente: { input_type: "toggle" },
   };
@@ -147,6 +148,45 @@ describe("campos sin completar", () => {
         { terminos_condiciones_aceptado: { input_type: "toggle" } },
         { terminos_condiciones_aceptado: false }
       )
+    ).toEqual([]);
+  });
+
+  it("el estado civil sin elegir falta", () => {
+    expect(
+      camposSinCompletar(CAMPOS_PF, {
+        estado_civil: "",
+        ocupacion: "Comerciante",
+      })
+    ).toEqual(["estado_civil"]);
+  });
+
+  it("la ocupación libre no se pide si la ocupación no es Otro", () => {
+    expect(
+      camposSinCompletar(CAMPOS_PF, {
+        estado_civil: "Casado",
+        ocupacion: "Comerciante",
+        ocupacion_otro: "",
+      })
+    ).toEqual([]);
+  });
+
+  it("con Otro elegido, la ocupación libre vacía falta", () => {
+    expect(
+      camposSinCompletar(CAMPOS_PF, {
+        estado_civil: "Casado",
+        ocupacion: "Otro",
+        ocupacion_otro: "",
+      })
+    ).toEqual(["ocupacion_otro"]);
+  });
+
+  it("con Otro elegido y el texto escrito no falta nada", () => {
+    expect(
+      camposSinCompletar(CAMPOS_PF, {
+        estado_civil: "Casado",
+        ocupacion: "Otro",
+        ocupacion_otro: "Domador de caballos",
+      })
     ).toEqual([]);
   });
 
